@@ -91,30 +91,85 @@ export const FEATURED_COFFEES: readonly CoffeeCreation[] = [
   },
 ] as const;
 
+export interface StoryMoment {
+  number: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  detailLabel: string;
+  detailValue: string;
+  imageKey: 'origin' | 'craft' | 'experience';
+  alt: string;
+}
+
+export const STORY_MOMENTS: readonly StoryMoment[] = [
+  {
+    number: '01',
+    title: 'THE ORIGIN',
+    subtitle: 'High-Altitude Micro-Estates',
+    description:
+      'Every remarkable cup begins with exceptional beans, carefully selected from extraordinary places.',
+    detailLabel: 'Provenance',
+    detailValue: 'Huila · Guji · Tarrazú',
+    imageKey: 'origin',
+    alt: 'Glossy roasted single-origin Arabica coffee beans spilling from an aged brushed brass scoop onto dark slate',
+  },
+  {
+    number: '02',
+    title: 'THE CRAFT',
+    subtitle: 'Roasting & Extraction',
+    description:
+      'Precision, patience, and passion transform carefully sourced beans into something unforgettable.',
+    detailLabel: 'Calibration',
+    detailValue: '9 Bar · 93°C · 28 Seconds',
+    imageKey: 'craft',
+    alt: 'Master barista locking a walnut-handled naked portafilter into a matte bronze espresso grouphead',
+  },
+  {
+    number: '03',
+    title: 'THE EXPERIENCE',
+    subtitle: 'Unhurried Hospitality',
+    description:
+      'From the first aroma to the final sip, every detail is designed to be remembered.',
+    detailLabel: 'Atmosphere',
+    detailValue: 'Stoneware · Warm Walnut · Quiet Light',
+    imageKey: 'experience',
+    alt: 'Hands resting beside a matte charcoal stoneware cup of steaming espresso on dark walnut wood',
+  },
+] as const;
+
 export interface ExperienceStage {
   step: string;
+  eyebrow: string;
   title: string;
   detail: string;
+  telemetry: string;
 }
 
 export const EXPERIENCE_STAGES: readonly ExperienceStage[] = [
   {
     step: '01',
-    title: 'High-Altitude Provenance',
+    eyebrow: 'Raw Origin',
+    title: 'The Bean',
     detail:
-      'Micro-lots harvested at peak ripeness from family-tended estates above 1,800 meters.',
+      'Dense high-elevation cherries sorted by hand, dried on raised beds, and rested until moisture stabilizes.',
+    telemetry: '1,950 MASL · Single-Parcel Selection',
   },
   {
     step: '02',
-    title: 'Cast-Iron Drum Roasting',
+    eyebrow: 'Thermal Alchemy',
+    title: 'The Roast',
     detail:
-      'Small-batch heat curves tuned daily to coax caramelization without masking origin clarity.',
+      'Cast-iron drum roasting tuned by second-by-second temperature rate to balance caramel sweetness and clarity.',
+    telemetry: '204°C First Crack · 11:40 Curve',
   },
   {
     step: '03',
-    title: 'Tactile Extraction',
+    eyebrow: 'Final Expression',
+    title: 'The Moment',
     detail:
-      'Mineral-balanced water, hand-weighted tamping, and bespoke stoneware engineered for aroma.',
+      'Extracted into pre-warmed stoneware where rich crema, floral aromatics, and quiet room stillness converge.',
+    telemetry: 'Crafted to be Experienced',
   },
 ] as const;
 

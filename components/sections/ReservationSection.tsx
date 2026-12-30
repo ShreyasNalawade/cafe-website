@@ -1,22 +1,58 @@
 'use client';
 
 import { useRef } from 'react';
+import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { BRAND } from '@/config/brand';
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Button } from '@/components/ui/Button';
-import { animateSectionReveal } from '@/components/animations/animationUtils';
+import { SplitWords } from '@/components/ui/AnimatedText';
+import {
+  animateMaskedReveal,
+  animateSectionReveal,
+  ensureGSAPRegistered,
+  LUXURY_EASE,
+  prefersReducedMotion,
+} from '@/components/animations/animationUtils';
 
 export function ReservationSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      if (!sectionRef.current) return;
+      ensureGSAPRegistered();
+      if (!sectionRef.current || prefersReducedMotion()) return;
+
+      if (cardRef.current) {
+        gsap.from(cardRef.current, {
+          scale: 0.96,
+          opacity: 0.35,
+          duration: 1.0,
+          ease: LUXURY_EASE,
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 82%',
+            once: true,
+          },
+        });
+      }
+
+      const headingWords =
+        sectionRef.current.querySelectorAll('.reserve-head-word');
+      if (headingWords.length > 0) {
+        animateMaskedReveal(headingWords, {
+          trigger: sectionRef.current,
+          start: 'top 80%',
+          stagger: 0.055,
+        });
+      }
+
       animateSectionReveal(sectionRef.current, '.reserve-reveal', {
         stagger: 0.1,
-        y: 26,
+        y: 24,
       });
     },
     { scope: sectionRef }
@@ -44,17 +80,28 @@ export function ReservationSection() {
       />
 
       <Container size="narrow" className="relative">
-        <div className="border border-[#C9A477]/22 bg-[#17100D]/80 px-6 py-14 text-center sm:px-14 sm:py-20 lg:px-20 lg:py-24">
-          <div className="reserve-reveal">
+        <div
+          ref={cardRef}
+          className="border border-[#C9A477]/22 bg-[#17100D]/80 px-6 py-14 text-center sm:px-14 sm:py-20 lg:px-20 lg:py-24"
+        >
+          <div>
             <SectionHeading
               indexLabel="06"
               eyebrow="Reservations & Tastings"
               align="center"
               title={
                 <span id="reserve-heading" className="block">
-                  RESERVE YOUR
+                  <SplitWords
+                    text="RESERVE YOUR"
+                    wordClassName="reserve-head-word"
+                  />
                   <br />
-                  <span className="italic text-[#C9A477]">QUIET HOUR.</span>
+                  <SplitWords
+                    text="QUIET HOUR."
+                    wordClassName="reserve-head-word"
+                    highlightWords={['QUIET', 'HOUR']}
+                    highlightClassName="italic text-[#C9A477]"
+                  />
                 </span>
               }
               description="Walk-in counter seating is welcomed daily. For curated single-origin tasting flights or intimate evening tables, our concierge arranges every sitting directly."

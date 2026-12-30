@@ -10,9 +10,15 @@ import { FEATURED_COFFEES, type CoffeeCreation } from '@/config/brand';
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Button } from '@/components/ui/Button';
+import { SplitWords } from '@/components/ui/AnimatedText';
 import {
+  animateHorizontalRule,
   animateImageReveal,
+  animateMaskedReveal,
   animateSectionReveal,
+  attachParallaxMedia,
+  ensureGSAPRegistered,
+  prefersReducedMotion,
 } from '@/components/animations/animationUtils';
 
 const COFFEE_IMAGES: Record<CoffeeCreation['imageKey'], StaticImageData> = {
@@ -23,25 +29,47 @@ const COFFEE_IMAGES: Record<CoffeeCreation['imageKey'], StaticImageData> = {
 
 export function FeaturedCoffeeSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const headerRuleRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      if (!sectionRef.current) return;
+      ensureGSAPRegistered();
+      if (!sectionRef.current || prefersReducedMotion()) return;
+
+      const headingWords =
+        sectionRef.current.querySelectorAll('.coffee-head-word');
+      if (headingWords.length > 0) {
+        animateMaskedReveal(headingWords, {
+          trigger: sectionRef.current,
+          start: 'top 80%',
+          stagger: 0.055,
+        });
+      }
+
+      if (headerRuleRef.current) {
+        animateHorizontalRule(headerRuleRef.current, {
+          trigger: sectionRef.current,
+          start: 'top 78%',
+        });
+      }
 
       animateSectionReveal(sectionRef.current, '.coffee-reveal', {
         stagger: 0.09,
-        y: 24,
+        y: 22,
       });
 
       const frames =
         sectionRef.current.querySelectorAll<HTMLElement>('.coffee-frame');
       frames.forEach((frame, idx) => {
-        const media = frame.querySelector('.coffee-media');
+        const media = frame.querySelector<HTMLElement>('.coffee-media');
         animateImageReveal(frame, media, {
           trigger: frame,
           start: 'top 86%',
           delay: idx * 0.08,
         });
+        if (media) {
+          attachParallaxMedia(frame, media, 4);
+        }
       });
     },
     { scope: sectionRef }
@@ -52,20 +80,28 @@ export function FeaturedCoffeeSection() {
       id="coffee"
       ref={sectionRef}
       aria-labelledby="coffee-heading"
-      className="relative border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-32 lg:py-40"
+      className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-32 lg:py-40"
     >
       <Container size="wide">
         {/* Editorial Section Header */}
-        <div className="grid grid-cols-1 gap-8 border-b border-[#C9A477]/16 pb-12 lg:grid-cols-12 lg:items-end lg:pb-16">
-          <div className="coffee-reveal lg:col-span-7">
+        <div className="grid grid-cols-1 gap-8 pb-12 lg:grid-cols-12 lg:items-end lg:pb-16">
+          <div className="lg:col-span-7">
             <SectionHeading
               indexLabel="03"
               eyebrow="Signature Creations"
               title={
                 <span id="coffee-heading" className="block">
-                  A WORLD IN
+                  <SplitWords
+                    text="A WORLD IN"
+                    wordClassName="coffee-head-word"
+                  />
                   <br />
-                  <span className="italic text-[#D9C9B3]">EVERY CUP.</span>
+                  <SplitWords
+                    text="EVERY CUP."
+                    wordClassName="coffee-head-word"
+                    highlightWords={['EVERY', 'CUP']}
+                    highlightClassName="italic text-[#D9C9B3]"
+                  />
                 </span>
               }
             />
@@ -82,6 +118,12 @@ export function FeaturedCoffeeSection() {
           </div>
         </div>
 
+        <div
+          ref={headerRuleRef}
+          aria-hidden="true"
+          className="h-px w-full bg-[#C9A477]/18"
+        />
+
         {/* Staggered Asymmetric Tasting Plates */}
         <div className="mt-14 grid grid-cols-1 gap-16 md:grid-cols-2 lg:mt-20 lg:grid-cols-12 lg:gap-10">
           {FEATURED_COFFEES.map((item, idx) => {
@@ -93,10 +135,7 @@ export function FeaturedCoffeeSection() {
                   : 'flex flex-col lg:col-span-4 lg:mt-0';
 
             return (
-              <article
-                key={item.id}
-                className={`group ${layoutClasses}`}
-              >
+              <article key={item.id} className={`group ${layoutClasses}`}>
                 {/* Unboxed Frameless Portrait */}
                 <div
                   data-cursor="image"

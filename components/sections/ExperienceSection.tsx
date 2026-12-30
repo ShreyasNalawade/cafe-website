@@ -2,36 +2,188 @@
 
 import { useRef } from 'react';
 import Image from 'next/image';
+import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import roasteryBeansImg from '@/public/images/story/roastery-beans.jpg';
 import roasterCoolingImg from '@/public/images/experience/roaster-cooling.jpg';
+import finishedCupImg from '@/public/images/coffee/single-origin-espresso.jpg';
 import { EXPERIENCE_STAGES } from '@/config/brand';
 import { Container } from '@/components/ui/Container';
-import { SectionHeading } from '@/components/ui/SectionHeading';
+import { SplitWords } from '@/components/ui/AnimatedText';
 import {
   animateImageReveal,
-  animateSectionReveal,
+  animateMaskedReveal,
+  CURTAIN_EASE,
+  ensureGSAPRegistered,
+  LUXURY_EASE,
+  prefersReducedMotion,
 } from '@/components/animations/animationUtils';
+
+const STAGE_MEDIA = [
+  {
+    src: roasteryBeansImg,
+    alt: 'Single-origin roasted Arabica beans resting in a brass scoop prior to roasting',
+  },
+  {
+    src: roasterCoolingImg,
+    alt: 'Freshly roasted specialty coffee beans cooling inside a cast-steel roaster drum',
+  },
+  {
+    src: finishedCupImg,
+    alt: 'Finished ceramic espresso cup with golden tiger-striped crema on dark wood',
+  },
+] as const;
 
 export function ExperienceSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const stageFrameRef = useRef<HTMLDivElement>(null);
-  const stageMediaRef = useRef<HTMLDivElement>(null);
+  const pinnedContainerRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      if (!sectionRef.current) return;
+      ensureGSAPRegistered();
+      if (!sectionRef.current || !pinnedContainerRef.current) return;
 
-      animateSectionReveal(sectionRef.current, '.exp-reveal', {
-        stagger: 0.1,
-        y: 26,
+      const mm = gsap.matchMedia();
+
+      // Desktop pinned scrub storytelling sequence ("FROM BEAN TO MOMENT" -> "CRAFTED TO BE EXPERIENCED.")
+      mm.add(
+        '(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
+        () => {
+          const root = sectionRef.current;
+          const pinTarget = pinnedContainerRef.current;
+          if (!root || !pinTarget) return;
+
+          const stage2Visual = root.querySelector<HTMLElement>('.pin-stage-2-visual');
+          const stage3Visual = root.querySelector<HTMLElement>('.pin-stage-3-visual');
+          const stage1Text = root.querySelector<HTMLElement>('.pin-stage-1-text');
+          const stage2Text = root.querySelector<HTMLElement>('.pin-stage-2-text');
+          const stage3Text = root.querySelector<HTMLElement>('.pin-stage-3-text');
+          const creamFinale = root.querySelector<HTMLElement>('.pin-cream-finale');
+          const progressBar = root.querySelector<HTMLElement>('.pin-progress-bar');
+          const ambientGlow = root.querySelector<HTMLElement>('.pin-ambient-glow');
+
+          // Initial deterministic stacked states for pinned choreography
+          if (stage2Visual) {
+            gsap.set(stage2Visual, { clipPath: 'inset(100% 0% 0% 0%)' });
+          }
+          if (stage3Visual) {
+            gsap.set(stage3Visual, { clipPath: 'inset(100% 0% 0% 0%)' });
+          }
+          if (stage2Text) gsap.set(stage2Text, { opacity: 0, y: 24 });
+          if (stage3Text) gsap.set(stage3Text, { opacity: 0, y: 24 });
+          if (creamFinale) gsap.set(creamFinale, { opacity: 0, y: 28 });
+          if (progressBar) gsap.set(progressBar, { scaleX: 0.12 });
+
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: pinTarget,
+              start: 'top top',
+              end: '+=185%',
+              pin: true,
+              pinSpacing: true,
+              anticipatePin: 1,
+              scrub: 0.85,
+            },
+          });
+
+          // Stage 01 -> Stage 02 transition (Bean -> Roast)
+          if (stage1Text) {
+            tl.to(stage1Text, { opacity: 0, y: -20, duration: 0.25, ease: 'none' }, 0.2);
+          }
+          if (stage2Visual) {
+            tl.to(
+              stage2Visual,
+              {
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 0.32,
+                ease: CURTAIN_EASE,
+              },
+              0.24
+            );
+          }
+          if (stage2Text) {
+            tl.to(
+              stage2Text,
+              { opacity: 1, y: 0, duration: 0.24, ease: LUXURY_EASE },
+              0.32
+            );
+          }
+          if (progressBar) {
+            tl.to(progressBar, { scaleX: 0.56, duration: 0.35, ease: 'none' }, 0.25);
+          }
+
+          // Stage 02 -> Stage 03 transition (Roast -> Finished Cup)
+          if (stage2Text) {
+            tl.to(stage2Text, { opacity: 0, y: -20, duration: 0.24, ease: 'none' }, 0.56);
+          }
+          if (stage3Visual) {
+            tl.to(
+              stage3Visual,
+              {
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 0.34,
+                ease: CURTAIN_EASE,
+              },
+              0.58
+            );
+          }
+          if (stage3Text) {
+            tl.to(
+              stage3Text,
+              { opacity: 1, y: 0, duration: 0.22, ease: LUXURY_EASE },
+              0.66
+            );
+          }
+          if (ambientGlow) {
+            tl.to(
+              ambientGlow,
+              { opacity: 1, scale: 1.12, duration: 0.4, ease: 'none' },
+              0.6
+            );
+          }
+          if (progressBar) {
+            tl.to(progressBar, { scaleX: 1, duration: 0.32, ease: 'none' }, 0.65);
+          }
+
+          // Culminating cream editorial statement reveal
+          if (creamFinale) {
+            tl.to(
+              creamFinale,
+              { opacity: 1, y: 0, duration: 0.28, ease: LUXURY_EASE },
+              0.76
+            );
+          }
+        }
+      );
+
+      // Mobile & tablet graceful non-pinned reveals
+      mm.add('(max-width: 1023px)', () => {
+        if (!sectionRef.current || prefersReducedMotion()) return;
+
+        const headingWords =
+          sectionRef.current.querySelectorAll('.exp-mobile-word');
+        if (headingWords.length > 0) {
+          animateMaskedReveal(headingWords, {
+            trigger: sectionRef.current,
+            start: 'top 82%',
+          });
+        }
+
+        const cards =
+          sectionRef.current.querySelectorAll<HTMLElement>('.exp-mobile-card');
+        cards.forEach((card) => {
+          const frame = card.querySelector<HTMLElement>('.exp-mobile-frame');
+          const media = card.querySelector<HTMLElement>('.exp-mobile-media');
+          if (frame) {
+            animateImageReveal(frame, media, {
+              trigger: frame,
+              start: 'top 85%',
+            });
+          }
+        });
       });
 
-      if (stageFrameRef.current) {
-        animateImageReveal(stageFrameRef.current, stageMediaRef.current, {
-          trigger: stageFrameRef.current,
-          start: 'top 84%',
-        });
-      }
+      return () => mm.revert();
     },
     { scope: sectionRef }
   );
@@ -41,103 +193,205 @@ export function ExperienceSection() {
       id="experience"
       ref={sectionRef}
       aria-labelledby="experience-heading"
-      className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#24150F] py-24 sm:py-32 lg:py-40"
+      className="relative overflow-x-clip border-t border-[#C9A477]/12 bg-[#1B110D]"
     >
+      {/* DESKTOP PINNED SEQUENCE (lg and up) */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_75%_50%,rgba(184,121,70,0.12),transparent_60%)]"
-      />
+        ref={pinnedContainerRef}
+        className="relative hidden min-h-[100svh] items-center py-24 lg:flex"
+      >
+        <div
+          aria-hidden="true"
+          className="pin-ambient-glow pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_68%_50%,rgba(201,164,119,0.16),transparent_60%)] opacity-60"
+        />
 
-      <Container size="wide" className="relative">
-        <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-12">
-          {/* Left Column: Bean to Beauty Narrative & Stages */}
-          <div className="lg:col-span-5">
-            <div className="exp-reveal">
-              <SectionHeading
-                indexLabel="04"
-                eyebrow="The Experience"
-                title={
-                  <span id="experience-heading" className="block">
-                    FROM BEAN
-                    <br />
-                    <span className="italic text-[#C9A477]">TO BEAUTY.</span>
+        <Container size="wide" className="relative z-10">
+          <div className="grid grid-cols-12 items-center gap-12">
+            {/* Left Narrative Rail */}
+            <div className="col-span-5 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center gap-3.5 text-[#C9A477]">
+                  <span className="font-serif text-sm italic tracking-wider text-[#C9A477]/80">
+                    04
                   </span>
-                }
-                description="Every harvest travels through disciplined stages of heat, rest, and extraction before touching porcelain."
-              />
+                  <span aria-hidden="true" className="h-px w-7 bg-[#C9A477]/50" />
+                  <span className="type-eyebrow">Scroll Story</span>
+                </div>
+
+                <h2
+                  id="experience-heading"
+                  className="type-section mt-5 text-[#F8F5EF]"
+                >
+                  FROM BEAN
+                  <br />
+                  <span className="italic text-[#C9A477]">TO MOMENT.</span>
+                </h2>
+
+                {/* Scrub Progress Indicator */}
+                <div className="mt-8 flex items-center gap-4">
+                  <span className="text-[10px] tracking-[0.22em] text-[#AFA194] uppercase">
+                    01
+                  </span>
+                  <div className="h-px flex-1 overflow-hidden bg-[#C9A477]/20">
+                    <div className="pin-progress-bar h-full w-full origin-left bg-[#C9A477]" />
+                  </div>
+                  <span className="text-[10px] tracking-[0.22em] text-[#C9A477] uppercase">
+                    03
+                  </span>
+                </div>
+              </div>
+
+              {/* Stacked Stage Copy */}
+              <div className="relative mt-10 min-h-[168px]">
+                {EXPERIENCE_STAGES.map((stage, idx) => (
+                  <div
+                    key={stage.step}
+                    className={`pin-stage-${idx + 1}-text ${
+                      idx === 0 ? 'relative' : 'absolute inset-0'
+                    }`}
+                  >
+                    <p className="text-[10.5px] tracking-[0.24em] text-[#C9A477] uppercase">
+                      {stage.step} · {stage.eyebrow}
+                    </p>
+                    <h3 className="mt-2.5 font-serif text-3xl text-[#F8F5EF]">
+                      {stage.title}
+                    </h3>
+                    <p className="type-body mt-3 max-w-md text-[#D9C9B3]">
+                      {stage.detail}
+                    </p>
+                    <p className="mt-4 text-[11px] tracking-[0.2em] text-[#AFA194] uppercase">
+                      {stage.telemetry}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Final Cream Contrast Plate ("CRAFTED TO BE EXPERIENCED.") */}
+              <div className="pin-cream-finale mt-8 border border-[#F3E9D8]/25 bg-[#F3E9D8] px-7 py-5 text-[#17100D]">
+                <p className="text-[10px] font-semibold tracking-[0.26em] text-[#B87946] uppercase">
+                  The Culmination
+                </p>
+                <p className="mt-1.5 font-serif text-2xl tracking-[-0.01em] text-[#17100D]">
+                  CRAFTED TO BE{' '}
+                  <span className="italic">EXPERIENCED.</span>
+                </p>
+              </div>
             </div>
 
-            <ol className="mt-12 divide-y divide-[#C9A477]/16 border-y border-[#C9A477]/16">
-              {EXPERIENCE_STAGES.map((stage) => (
-                <li
-                  key={stage.step}
-                  className="exp-reveal group py-6 transition-colors duration-300"
-                >
-                  <div className="flex items-baseline gap-5">
-                    <span className="font-serif text-base italic text-[#C9A477]/80 transition-colors group-hover:text-[#F3E9D8]">
-                      {stage.step}
-                    </span>
-                    <div>
-                      <h3 className="font-serif text-xl text-[#F8F5EF] transition-colors group-hover:text-[#C9A477] sm:text-2xl">
-                        {stage.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[#AFA194]">
-                        {stage.detail}
-                      </p>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          {/* Right Column: Spatial Stage Prepared for Future 3D Storytelling */}
-          <div className="lg:col-span-7">
-            <div
-              id="experience-stage-anchor"
-              className="relative"
-            >
+            {/* Right Layered Visual Stage */}
+            <div className="col-span-7">
               <div
-                ref={stageFrameRef}
+                id="experience-stage-anchor"
                 data-cursor="image"
-                className="group relative aspect-[4/3] w-full overflow-hidden bg-[#17100D] lg:aspect-[16/11]"
+                className="relative aspect-[16/11] w-full overflow-hidden bg-[#17100D] ring-1 ring-[#C9A477]/20"
               >
-                <div ref={stageMediaRef} className="relative h-full w-full">
+                {/* Layer 1: Raw Bean */}
+                <div className="pin-stage-1-visual absolute inset-0">
                   <Image
-                    src={roasterCoolingImg}
-                    alt="Small-batch roasted coffee beans cooling inside a brushed steel roaster drum"
+                    src={STAGE_MEDIA[0].src}
+                    alt={STAGE_MEDIA[0].alt}
                     fill
                     placeholder="blur"
-                    sizes="(max-width: 1024px) 100vw, 56vw"
-                    className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                    sizes="56vw"
+                    className="object-cover"
                   />
                 </div>
 
-                {/* Dramatic atmospheric edge grading */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#17100D]/75 via-[#17100D]/15 to-transparent"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#C9A477]/18"
-                />
-
-                {/* Minimalist Telemetry Readout */}
-                <div className="pointer-events-none absolute bottom-5 left-5 right-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F3E9D8]/15 pt-4 text-[10px] tracking-[0.22em] text-[#F3E9D8]/90 uppercase sm:bottom-7 sm:left-7 sm:right-7">
-                  <span>Drum Roast · Batch 14</span>
-                  <span className="text-[#C9A477]">204&deg;C · First Crack</span>
+                {/* Layer 2: Drum Roast */}
+                <div className="pin-stage-2-visual absolute inset-0">
+                  <Image
+                    src={STAGE_MEDIA[1].src}
+                    alt={STAGE_MEDIA[1].alt}
+                    fill
+                    placeholder="blur"
+                    sizes="56vw"
+                    className="object-cover"
+                  />
                 </div>
-              </div>
 
-              <div className="exp-reveal mt-5 flex flex-wrap items-center justify-between gap-2 text-[11px] tracking-[0.2em] text-[#AFA194] uppercase">
-                <span>Roastery Floor · Daily Small-Batch Profiles</span>
-                <span className="text-[#C9A477]">Resting 7 Days Pre-Brew</span>
+                {/* Layer 3: Finished Cup */}
+                <div className="pin-stage-3-visual absolute inset-0">
+                  <Image
+                    src={STAGE_MEDIA[2].src}
+                    alt={STAGE_MEDIA[2].alt}
+                    fill
+                    placeholder="blur"
+                    sizes="56vw"
+                    className="object-cover object-center"
+                  />
+                </div>
+
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#17100D]/65 via-transparent to-transparent"
+                />
               </div>
             </div>
           </div>
-        </div>
-      </Container>
+        </Container>
+      </div>
+
+      {/* TABLET & MOBILE UNPINNED FLOW (< lg) */}
+      <div className="py-24 sm:py-32 lg:hidden">
+        <Container size="default">
+          <div className="flex items-center gap-3.5 text-[#C9A477]">
+            <span className="font-serif text-sm italic tracking-wider text-[#C9A477]/80">
+              04
+            </span>
+            <span aria-hidden="true" className="h-px w-7 bg-[#C9A477]/50" />
+            <span className="type-eyebrow">Scroll Story</span>
+          </div>
+
+          <h2 className="type-section mt-5 text-[#F8F5EF]">
+            <SplitWords
+              text="FROM BEAN TO MOMENT."
+              wordClassName="exp-mobile-word"
+              highlightWords={['MOMENT']}
+              highlightClassName="italic text-[#C9A477]"
+            />
+          </h2>
+
+          <div className="mt-12 flex flex-col gap-14">
+            {EXPERIENCE_STAGES.map((stage, idx) => (
+              <article key={stage.step} className="exp-mobile-card">
+                <div className="exp-mobile-frame relative aspect-[4/3] w-full overflow-hidden bg-[#24150F]">
+                  <div className="exp-mobile-media relative h-full w-full">
+                    <Image
+                      src={STAGE_MEDIA[idx].src}
+                      alt={STAGE_MEDIA[idx].alt}
+                      fill
+                      placeholder="blur"
+                      sizes="(max-width: 1024px) 100vw, 50vw"
+                      className="object-cover"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-5 border-t border-[#C9A477]/18 pt-4">
+                  <p className="text-[10px] tracking-[0.22em] text-[#C9A477] uppercase">
+                    {stage.step} · {stage.eyebrow}
+                  </p>
+                  <h3 className="mt-2 font-serif text-2xl text-[#F8F5EF]">
+                    {stage.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#D9C9B3]">
+                    {stage.detail}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-12 border border-[#F3E9D8]/25 bg-[#F3E9D8] px-6 py-6 text-center text-[#17100D]">
+            <p className="text-[10px] font-semibold tracking-[0.24em] text-[#B87946] uppercase">
+              The Culmination
+            </p>
+            <p className="mt-1.5 font-serif text-2xl text-[#17100D]">
+              CRAFTED TO BE <span className="italic">EXPERIENCED.</span>
+            </p>
+          </div>
+        </Container>
+      </div>
     </section>
   );
 }

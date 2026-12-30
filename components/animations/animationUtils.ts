@@ -24,6 +24,7 @@ export function prefersReducedMotion(): boolean {
 
 export const LUXURY_EASE = 'power3.out';
 export const CURTAIN_EASE = 'power4.inOut';
+export const EDITORIAL_EASE = 'power4.out';
 
 export interface BaseMotionOptions {
   delay?: number;
@@ -148,6 +149,120 @@ export function animateStaggerText(
 }
 
 /**
+ * Masked line-by-line or word-by-word reveal where spans sit inside overflow-hidden clips.
+ */
+export function animateMaskedReveal(
+  targets: gsap.TweenTarget,
+  options: BaseMotionOptions & {
+    stagger?: number;
+    yPercent?: number;
+  } = {}
+): gsap.core.Tween | null {
+  ensureGSAPRegistered();
+  if (prefersReducedMotion()) return null;
+
+  const {
+    stagger = 0.06,
+    yPercent = 108,
+    delay = 0,
+    duration = 0.95,
+    ease = EDITORIAL_EASE,
+    trigger,
+    start = 'top 84%',
+  } = options;
+
+  return gsap.from(targets, {
+    yPercent,
+    opacity: 0.25,
+    stagger,
+    delay,
+    duration,
+    ease,
+    clearProps: 'transform,opacity',
+    ...(trigger
+      ? {
+          scrollTrigger: {
+            trigger,
+            start,
+            once: true,
+          },
+        }
+      : {}),
+  });
+}
+
+/**
+ * Subtle letter-spacing compression settle for display headers & eyebrows.
+ */
+export function animateTrackingSettle(
+  target: gsap.TweenTarget,
+  options: BaseMotionOptions & { fromSpacing?: string; toSpacing?: string } = {}
+): gsap.core.Tween | null {
+  ensureGSAPRegistered();
+  if (prefersReducedMotion()) return null;
+
+  const {
+    fromSpacing = '0.06em',
+    delay = 0,
+    duration = 1.15,
+    ease = EDITORIAL_EASE,
+    trigger,
+    start = 'top 85%',
+  } = options;
+
+  return gsap.from(target, {
+    letterSpacing: fromSpacing,
+    duration,
+    delay,
+    ease,
+    clearProps: 'letterSpacing',
+    ...(trigger
+      ? {
+          scrollTrigger: {
+            trigger,
+            start,
+            once: true,
+          },
+        }
+      : {}),
+  });
+}
+
+/**
+ * Animates a hairline divider horizontally from left to right.
+ */
+export function animateHorizontalRule(
+  ruleEl: gsap.DOMTarget,
+  options: BaseMotionOptions & { origin?: string } = {}
+): gsap.core.Tween | null {
+  ensureGSAPRegistered();
+  if (prefersReducedMotion()) return null;
+
+  const {
+    delay = 0,
+    duration = 1.1,
+    ease = CURTAIN_EASE,
+    origin = 'left center',
+    trigger = ruleEl,
+    start = 'top 88%',
+  } = options;
+
+  return gsap.from(ruleEl, {
+    scaleX: 0,
+    transformOrigin: origin,
+    duration,
+    delay,
+    ease,
+    clearProps: 'transform,transformOrigin',
+    scrollTrigger: {
+      trigger,
+      start,
+      once: true,
+    },
+  });
+}
+
+/**
  * Editorial image reveal: smooth clip-path curtain combined with subtle scale settle.
  */
 export function animateImageReveal(
@@ -176,7 +291,7 @@ export function animateImageReveal(
   });
 
   tl.from(frame, {
-    clipPath: 'inset(10% 0% 0% 0%)',
+    clipPath: 'inset(12% 0% 0% 0%)',
     opacity: 0.25,
     duration,
     ease,
@@ -187,8 +302,8 @@ export function animateImageReveal(
     tl.from(
       media,
       {
-        scale: 1.08,
-        duration: duration + 0.2,
+        scale: 1.09,
+        duration: duration + 0.22,
         ease: LUXURY_EASE,
         clearProps: 'transform',
       },
@@ -197,6 +312,34 @@ export function animateImageReveal(
   }
 
   return tl;
+}
+
+/**
+ * Subtle continuous scroll parallax for inner image media inside an overflow-hidden frame.
+ */
+export function attachParallaxMedia(
+  frame: gsap.DOMTarget,
+  media: gsap.TweenTarget,
+  amount = 6
+): gsap.core.Tween | null {
+  ensureGSAPRegistered();
+  if (prefersReducedMotion()) return null;
+
+  return gsap.fromTo(
+    media,
+    { yPercent: -amount, scale: 1.1 },
+    {
+      yPercent: amount,
+      scale: 1.1,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: frame,
+        start: 'top bottom',
+        end: 'bottom top',
+        scrub: true,
+      },
+    }
+  );
 }
 
 /**

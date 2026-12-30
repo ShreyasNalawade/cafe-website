@@ -1,178 +1,377 @@
 'use client';
 
 import { useRef } from 'react';
-import Image from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
+import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import roasteryBeansImg from '@/public/images/story/roastery-beans.jpg';
 import baristaCraftImg from '@/public/images/story/barista-craft.jpg';
+import momentExperienceImg from '@/public/images/story/moment-experience.jpg';
+import { STORY_MOMENTS, type StoryMoment } from '@/config/brand';
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { SplitWords } from '@/components/ui/AnimatedText';
 import {
-  animateImageReveal,
-  animateSectionReveal,
+  animateHorizontalRule,
+  animateMaskedReveal,
+  attachParallaxMedia,
+  CURTAIN_EASE,
+  ensureGSAPRegistered,
+  LUXURY_EASE,
+  prefersReducedMotion,
 } from '@/components/animations/animationUtils';
+
+const MOMENT_IMAGES: Record<StoryMoment['imageKey'], StaticImageData> = {
+  origin: roasteryBeansImg,
+  craft: baristaCraftImg,
+  experience: momentExperienceImg,
+};
 
 export function StorySection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const wideFrameRef = useRef<HTMLDivElement>(null);
-  const wideMediaRef = useRef<HTMLDivElement>(null);
-  const tallFrameRef = useRef<HTMLDivElement>(null);
-  const tallMediaRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      if (!sectionRef.current) return;
+      ensureGSAPRegistered();
+      if (!sectionRef.current || prefersReducedMotion()) return;
 
-      animateSectionReveal(sectionRef.current, '.story-reveal', {
-        stagger: 0.1,
-        y: 26,
+      // Header masked reveal
+      const headerWords = sectionRef.current.querySelectorAll('.story-head-word');
+      if (headerWords.length > 0) {
+        animateMaskedReveal(headerWords, {
+          trigger: sectionRef.current,
+          start: 'top 80%',
+          stagger: 0.06,
+        });
+      }
+
+      const headerFade = sectionRef.current.querySelectorAll('.story-head-fade');
+      if (headerFade.length > 0) {
+        gsap.from(headerFade, {
+          y: 22,
+          opacity: 0,
+          stagger: 0.12,
+          duration: 0.9,
+          ease: LUXURY_EASE,
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 80%',
+            once: true,
+          },
+        });
+      }
+
+      // Per-moment restrained scroll storytelling
+      const moments =
+        sectionRef.current.querySelectorAll<HTMLElement>('.story-moment');
+
+      moments.forEach((momentEl, index) => {
+        const frame = momentEl.querySelector<HTMLElement>('.moment-frame');
+        const media = momentEl.querySelector<HTMLElement>('.moment-media');
+        const titleWords = momentEl.querySelectorAll('.moment-title-word');
+        const textBlocks = momentEl.querySelectorAll('.moment-copy');
+        const rule = momentEl.querySelector<HTMLElement>('.moment-rule');
+
+        if (rule) {
+          animateHorizontalRule(rule, {
+            trigger: momentEl,
+            start: 'top 82%',
+          });
+        }
+
+        if (frame) {
+          // Alternating subtle curtain clip styles per moment
+          const initialClip =
+            index === 1
+              ? 'inset(0% 100% 0% 0%)'
+              : index === 2
+                ? 'inset(10% 6% 10% 6%)'
+                : 'inset(14% 0% 0% 0%)';
+
+          gsap.from(frame, {
+            clipPath: initialClip,
+            opacity: 0.3,
+            duration: 1.2,
+            ease: CURTAIN_EASE,
+            clearProps: 'clipPath,opacity',
+            scrollTrigger: {
+              trigger: frame,
+              start: 'top 82%',
+              once: true,
+            },
+          });
+        }
+
+        if (frame && media) {
+          attachParallaxMedia(frame, media, index === 1 ? 7 : 5);
+        }
+
+        if (titleWords.length > 0) {
+          animateMaskedReveal(titleWords, {
+            trigger: momentEl,
+            start: 'top 76%',
+            stagger: 0.06,
+            duration: 0.9,
+          });
+        }
+
+        if (textBlocks.length > 0) {
+          gsap.from(textBlocks, {
+            y: 22,
+            opacity: 0,
+            stagger: 0.1,
+            delay: 0.14,
+            duration: 0.85,
+            ease: LUXURY_EASE,
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: momentEl,
+              start: 'top 76%',
+              once: true,
+            },
+          });
+        }
       });
-
-      if (wideFrameRef.current) {
-        animateImageReveal(wideFrameRef.current, wideMediaRef.current, {
-          trigger: wideFrameRef.current,
-          start: 'top 84%',
-        });
-      }
-
-      if (tallFrameRef.current) {
-        animateImageReveal(tallFrameRef.current, tallMediaRef.current, {
-          trigger: tallFrameRef.current,
-          start: 'top 84%',
-          delay: 0.12,
-        });
-      }
     },
     { scope: sectionRef }
   );
+
+  const [momentOrigin, momentCraft, momentExperience] = STORY_MOMENTS;
 
   return (
     <section
       id="our-story"
       ref={sectionRef}
       aria-labelledby="story-heading"
-      className="relative border-t border-[#C9A477]/12 bg-[#24150F] py-24 sm:py-32 lg:py-40"
+      className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#24150F] py-24 sm:py-32 lg:py-44"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-[#17100D]/60 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-52 bg-gradient-to-b from-[#17100D]/70 to-transparent"
       />
 
       <Container size="wide" className="relative">
         {/* Top Editorial Spread */}
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
-          <div className="story-reveal lg:col-span-7">
+        <div className="grid grid-cols-1 gap-10 border-b border-[#C9A477]/16 pb-14 lg:grid-cols-12 lg:items-end lg:pb-20">
+          <div className="lg:col-span-7">
             <SectionHeading
               indexLabel="02"
               eyebrow="Our Story"
               title={
                 <span id="story-heading" className="block">
-                  CRAFTED WITH
+                  <SplitWords
+                    text="CRAFTED WITH"
+                    wordClassName="story-head-word"
+                  />
                   <br />
-                  <span className="italic text-[#C9A477]">INTENTION.</span>
+                  <SplitWords
+                    text="INTENTION."
+                    wordClassName="story-head-word"
+                    highlightWords={['INTENTION']}
+                    highlightClassName="italic text-[#C9A477]"
+                  />
                 </span>
               }
             />
           </div>
 
-          <div className="story-reveal lg:col-span-5 lg:pb-2">
+          <div className="story-head-fade lg:col-span-5 lg:pb-2">
             <p className="type-body text-[#D9C9B3]">
-              Founded as an intimate sanctuary for slow mornings and late
-              afternoon tastings, NOIRÉ treats coffee with the quiet discipline
-              of fine winemaking.
-            </p>
-            <p className="type-body mt-4 text-[#AFA194]">
-              We partner directly with high-altitude micro-estates across Huila,
-              Guji, and Tarrazú, roasting each harvest in small batches to honor
-              soil, elevation, and season.
+              Three deliberate chapters guide every cup poured at NOIRÉ — from
+              mountain provenance to cast-iron heat and unhurried table rituals.
             </p>
           </div>
         </div>
 
-        {/* Asymmetric Dual Image Composition */}
-        <div className="mt-16 grid grid-cols-1 items-start gap-12 lg:mt-24 lg:grid-cols-12 lg:gap-10">
-          {/* Primary Wide Photograph */}
+        {/* MOMENT 01: THE ORIGIN (Wide Left Photo + Right Editorial) */}
+        <article className="story-moment mt-16 grid grid-cols-1 items-center gap-10 lg:mt-24 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <figure>
-              <div
-                ref={wideFrameRef}
-                data-cursor="image"
-                className="group relative aspect-[4/3] w-full overflow-hidden bg-[#17100D]"
-              >
-                <div ref={wideMediaRef} className="relative h-full w-full">
-                  <Image
-                    src={roasteryBeansImg}
-                    alt="Single-origin roasted Arabica coffee beans spilling from an aged brushed brass scoop onto dark slate"
-                    fill
-                    placeholder="blur"
-                    sizes="(max-width: 1024px) 100vw, 56vw"
-                    className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                  />
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#C9A477]/15"
+            <div
+              data-cursor="image"
+              className="moment-frame group relative aspect-[4/3] w-full overflow-hidden bg-[#17100D]"
+            >
+              <div className="moment-media relative h-full w-full">
+                <Image
+                  src={MOMENT_IMAGES[momentOrigin.imageKey]}
+                  alt={momentOrigin.alt}
+                  fill
+                  placeholder="blur"
+                  sizes="(max-width: 1024px) 100vw, 56vw"
+                  className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                 />
               </div>
-
-              <figcaption className="story-reveal mt-5 flex flex-wrap items-center justify-between gap-2 border-b border-[#C9A477]/15 pb-4 text-[11px] tracking-[0.2em] text-[#AFA194] uppercase">
-                <span>Lot Selection · Direct Estate Micro-Harvests</span>
-                <span className="text-[#C9A477]">1,800 — 2,150 MASL</span>
-              </figcaption>
-            </figure>
-
-            <div className="story-reveal mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
-              <div className="border-t border-[#C9A477]/20 pt-5">
-                <p className="type-eyebrow text-[#C9A477]">Sourcing</p>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#AFA194]">
-                  Single-parcel lots traced to individual family growers, rested
-                  at controlled humidity prior to roast.
-                </p>
-              </div>
-              <div className="border-t border-[#C9A477]/20 pt-5">
-                <p className="type-eyebrow text-[#C9A477]">Roastery</p>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#AFA194]">
-                  Gentle thermal curves preserve aromatic florals and natural
-                  caramel sweetness in every bean.
-                </p>
-              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#C9A477]/15"
+              />
             </div>
           </div>
 
-          {/* Offset Vertical Portrait */}
-          <div className="lg:col-span-4 lg:col-start-9 lg:mt-20">
-            <figure>
-              <div
-                ref={tallFrameRef}
-                data-cursor="image"
-                className="group relative aspect-[3/4] w-full overflow-hidden bg-[#17100D]"
-              >
-                <div ref={tallMediaRef} className="relative h-full w-full">
-                  <Image
-                    src={baristaCraftImg}
-                    alt="Master barista locking a walnut-handled naked portafilter into a matte bronze espresso grouphead"
-                    fill
-                    placeholder="blur"
-                    sizes="(max-width: 1024px) 100vw, 32vw"
-                    className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                  />
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#C9A477]/15"
+          <div className="lg:col-span-4 lg:col-start-9">
+            <div className="moment-copy flex items-center gap-3 text-[#C9A477]">
+              <span className="font-serif text-sm italic">
+                Moment {momentOrigin.number}
+              </span>
+              <span className="text-[10px] tracking-[0.24em] text-[#AFA194] uppercase">
+                / {momentOrigin.subtitle}
+              </span>
+            </div>
+
+            <h3 className="mt-4 font-serif text-[clamp(2.1rem,3.6vw,3.4rem)] leading-none text-[#F8F5EF]">
+              <SplitWords
+                text={momentOrigin.title}
+                wordClassName="moment-title-word"
+              />
+            </h3>
+
+            <div
+              aria-hidden="true"
+              className="moment-rule mt-6 h-px w-full bg-[#C9A477]/35"
+            />
+
+            <p className="moment-copy type-body mt-6 text-[#D9C9B3]">
+              {momentOrigin.description}
+            </p>
+
+            <dl className="moment-copy mt-8 border-t border-[#C9A477]/15 pt-5">
+              <dt className="text-[10px] tracking-[0.22em] text-[#C9A477] uppercase">
+                {momentOrigin.detailLabel}
+              </dt>
+              <dd className="mt-1.5 font-serif text-lg italic text-[#F3E9D8]">
+                {momentOrigin.detailValue}
+              </dd>
+            </dl>
+          </div>
+        </article>
+
+        {/* MOMENT 02: THE CRAFT (Alternating Left Editorial + Tall Portrait Right) */}
+        <article className="story-moment mt-24 grid grid-cols-1 items-center gap-10 lg:mt-36 lg:grid-cols-12 lg:gap-12">
+          <div className="order-2 lg:order-1 lg:col-span-5">
+            <div className="moment-copy flex items-center gap-3 text-[#C9A477]">
+              <span className="font-serif text-sm italic">
+                Moment {momentCraft.number}
+              </span>
+              <span className="text-[10px] tracking-[0.24em] text-[#AFA194] uppercase">
+                / {momentCraft.subtitle}
+              </span>
+            </div>
+
+            <h3 className="mt-4 font-serif text-[clamp(2.1rem,3.6vw,3.4rem)] leading-none text-[#F8F5EF]">
+              <SplitWords
+                text={momentCraft.title}
+                wordClassName="moment-title-word"
+                highlightWords={['CRAFT']}
+                highlightClassName="italic text-[#C9A477]"
+              />
+            </h3>
+
+            <div
+              aria-hidden="true"
+              className="moment-rule mt-6 h-px w-full bg-[#C9A477]/35"
+            />
+
+            <p className="moment-copy type-body mt-6 max-w-md text-[#D9C9B3]">
+              {momentCraft.description}
+            </p>
+
+            <dl className="moment-copy mt-8 border-t border-[#C9A477]/15 pt-5">
+              <dt className="text-[10px] tracking-[0.22em] text-[#C9A477] uppercase">
+                {momentCraft.detailLabel}
+              </dt>
+              <dd className="mt-1.5 font-serif text-lg italic text-[#F3E9D8]">
+                {momentCraft.detailValue}
+              </dd>
+            </dl>
+          </div>
+
+          <div className="order-1 lg:order-2 lg:col-span-5 lg:col-start-8">
+            <div
+              data-cursor="image"
+              className="moment-frame group relative aspect-[3/4] w-full overflow-hidden bg-[#17100D]"
+            >
+              <div className="moment-media relative h-full w-full">
+                <Image
+                  src={MOMENT_IMAGES[momentCraft.imageKey]}
+                  alt={momentCraft.alt}
+                  fill
+                  placeholder="blur"
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                 />
               </div>
-
-              <figcaption className="story-reveal mt-5 text-sm leading-relaxed text-[#AFA194]">
-                <span className="mb-1.5 block text-[11px] tracking-[0.2em] text-[#C9A477] uppercase">
-                  Atelier Calibration
-                </span>
-                Each espresso pull is dialed by weight, ambient humidity, and
-                extraction flow every morning before doors open.
-              </figcaption>
-            </figure>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#C9A477]/15"
+              />
+            </div>
           </div>
-        </div>
+        </article>
+
+        {/* MOMENT 03: THE EXPERIENCE (Widescreen Editorial Feature) */}
+        <article className="story-moment mt-24 grid grid-cols-1 items-end gap-10 lg:mt-36 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-8">
+            <div
+              data-cursor="image"
+              className="moment-frame group relative aspect-[4/3] w-full overflow-hidden bg-[#17100D] lg:aspect-[16/10]"
+            >
+              <div className="moment-media relative h-full w-full">
+                <Image
+                  src={MOMENT_IMAGES[momentExperience.imageKey]}
+                  alt={momentExperience.alt}
+                  fill
+                  placeholder="blur"
+                  sizes="(max-width: 1024px) 100vw, 64vw"
+                  className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                />
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#17100D]/55 via-transparent to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#C9A477]/15"
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 lg:pb-4">
+            <div className="moment-copy flex items-center gap-3 text-[#C9A477]">
+              <span className="font-serif text-sm italic">
+                Moment {momentExperience.number}
+              </span>
+              <span className="text-[10px] tracking-[0.24em] text-[#AFA194] uppercase">
+                / {momentExperience.subtitle}
+              </span>
+            </div>
+
+            <h3 className="mt-4 font-serif text-[clamp(2.1rem,3.6vw,3.4rem)] leading-none text-[#F8F5EF]">
+              <SplitWords
+                text={momentExperience.title}
+                wordClassName="moment-title-word"
+              />
+            </h3>
+
+            <div
+              aria-hidden="true"
+              className="moment-rule mt-6 h-px w-full bg-[#C9A477]/35"
+            />
+
+            <p className="moment-copy type-body mt-6 text-[#D9C9B3]">
+              {momentExperience.description}
+            </p>
+
+            <dl className="moment-copy mt-8 border-t border-[#C9A477]/15 pt-5">
+              <dt className="text-[10px] tracking-[0.22em] text-[#C9A477] uppercase">
+                {momentExperience.detailLabel}
+              </dt>
+              <dd className="mt-1.5 font-serif text-lg italic text-[#F3E9D8]">
+                {momentExperience.detailValue}
+              </dd>
+            </dl>
+          </div>
+        </article>
       </Container>
     </section>
   );

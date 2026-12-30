@@ -10,9 +10,15 @@ import cremaMacroImg from '@/public/images/gallery/crema-macro.jpg';
 import { GALLERY_FRAMES, type GalleryFrame } from '@/config/brand';
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { SplitWords } from '@/components/ui/AnimatedText';
 import {
+  animateHorizontalRule,
   animateImageReveal,
+  animateMaskedReveal,
   animateSectionReveal,
+  attachParallaxMedia,
+  ensureGSAPRegistered,
+  prefersReducedMotion,
 } from '@/components/animations/animationUtils';
 
 const GALLERY_IMAGES: Record<GalleryFrame['imageKey'], StaticImageData> = {
@@ -31,10 +37,29 @@ const FRAME_LAYOUT_CLASSES: Record<GalleryFrame['imageKey'], string> = {
 
 export function GallerySection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const topRuleRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      if (!sectionRef.current) return;
+      ensureGSAPRegistered();
+      if (!sectionRef.current || prefersReducedMotion()) return;
+
+      const headingWords =
+        sectionRef.current.querySelectorAll('.gallery-head-word');
+      if (headingWords.length > 0) {
+        animateMaskedReveal(headingWords, {
+          trigger: sectionRef.current,
+          start: 'top 80%',
+          stagger: 0.055,
+        });
+      }
+
+      if (topRuleRef.current) {
+        animateHorizontalRule(topRuleRef.current, {
+          trigger: sectionRef.current,
+          start: 'top 78%',
+        });
+      }
 
       animateSectionReveal(sectionRef.current, '.gallery-reveal', {
         stagger: 0.08,
@@ -44,12 +69,15 @@ export function GallerySection() {
       const frames =
         sectionRef.current.querySelectorAll<HTMLElement>('.gallery-frame');
       frames.forEach((frame, idx) => {
-        const media = frame.querySelector('.gallery-media');
+        const media = frame.querySelector<HTMLElement>('.gallery-media');
         animateImageReveal(frame, media, {
           trigger: frame,
           start: 'top 86%',
           delay: (idx % 2) * 0.1,
         });
+        if (media) {
+          attachParallaxMedia(frame, media, idx % 2 === 0 ? 5 : 7);
+        }
       });
     },
     { scope: sectionRef }
@@ -60,19 +88,27 @@ export function GallerySection() {
       id="gallery"
       ref={sectionRef}
       aria-labelledby="gallery-heading"
-      className="relative border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-32 lg:py-40"
+      className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-32 lg:py-40"
     >
       <Container size="wide">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
-          <div className="gallery-reveal lg:col-span-7">
+        <div className="grid grid-cols-1 gap-8 pb-10 lg:grid-cols-12 lg:items-end lg:pb-12">
+          <div className="lg:col-span-7">
             <SectionHeading
               indexLabel="05"
               eyebrow="Atelier Journal"
               title={
                 <span id="gallery-heading" className="block">
-                  LIGHT, SHADOW
+                  <SplitWords
+                    text="LIGHT, SHADOW"
+                    wordClassName="gallery-head-word"
+                  />
                   <br />
-                  <span className="italic text-[#D9C9B3]">&amp; RITUAL.</span>
+                  <SplitWords
+                    text="& RITUAL."
+                    wordClassName="gallery-head-word"
+                    highlightWords={['&', 'RITUAL']}
+                    highlightClassName="italic text-[#D9C9B3]"
+                  />
                 </span>
               }
             />
@@ -84,8 +120,14 @@ export function GallerySection() {
           </p>
         </div>
 
+        <div
+          ref={topRuleRef}
+          aria-hidden="true"
+          className="h-px w-full bg-[#C9A477]/16"
+        />
+
         {/* Asymmetric 12-Column Editorial Image Grid */}
-        <div className="mt-16 grid grid-cols-1 gap-12 md:grid-cols-2 lg:mt-24 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-16">
+        <div className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-2 lg:mt-20 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-16">
           {GALLERY_FRAMES.map((frame, index) => (
             <figure
               key={frame.id}

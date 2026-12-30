@@ -74,6 +74,13 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
     let isDisposed = false;
 
+    // Ensure triggers below pinned sections compute against final layout offsets
+    const refreshId = window.requestAnimationFrame(() => {
+      if (!isDisposed) {
+        ScrollTrigger.refresh();
+      }
+    });
+
     // Refresh ScrollTrigger once web fonts settle to ensure accurate offsets
     if (document.fonts?.ready) {
       document.fonts.ready.then(() => {
@@ -85,6 +92,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
     return () => {
       isDisposed = true;
+      window.cancelAnimationFrame(refreshId);
       gsap.ticker.remove(tick);
       lenis.off('scroll', handleScroll);
       lenis.destroy();
