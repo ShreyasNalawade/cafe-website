@@ -12,6 +12,9 @@ import { BrandMomentSection } from '@/components/sections/BrandMomentSection';
 import { GallerySection } from '@/components/sections/GallerySection';
 import { SocialGallerySection } from '@/components/sections/SocialGallerySection';
 import { ReservationSection } from '@/components/sections/ReservationSection';
+import { ContactSection } from '@/components/sections/ContactSection';
+import { LocationSection } from '@/components/sections/LocationSection';
+import { SocialLinksSection } from '@/components/sections/SocialLinksSection';
 
 export default function Home() {
   return (
@@ -30,6 +33,9 @@ export default function Home() {
       <GallerySection />
       <SocialGallerySection />
       <ReservationSection />
+      <ContactSection />
+      <LocationSection />
+      <SocialLinksSection />
     </>
   );
 }

@@ -1,29 +1,80 @@
+export interface SocialChannel {
+  id: 'instagram' | 'facebook' | 'youtube';
+  name: string;
+  handle: string;
+  url: string;
+}
+
+export interface OpeningHoursEntry {
+  days: string;
+  time: string;
+}
+
+/**
+ * Centralized brand, contact, sample hours, location, and social configuration.
+ * Replace demonstration placeholders below with verified live details when ready.
+ */
 export const BRAND = {
   name: 'NOIRÉ',
   legalName: 'NOIRÉ Coffee House',
   tagline: 'Specialty Coffee / Est. 2024',
+  footerTagline: 'MADE FOR MOMENTS THAT MATTER.',
   description:
     'A specialty coffee house devoted to rare harvests, tactile ceramics, and unhurried hospitality.',
   established: '2024',
   copyrightYear: '2026',
+
+  // Demonstration location placeholders (replace with real address & URLs when live)
   location: {
-    neighborhood: 'Mercer & Crosby District',
-    addressLine: '148 Mercer Street, Atelier Ground',
-    city: 'New York, NY 10012',
-    coordinates: '40.7248° N, 73.9983° W',
+    name: 'NOIRÉ Coffee House',
+    neighborhood: 'Specialty Roastery & Tasting Room',
+    addressLine: '[Street Address]',
+    city: '[Mumbai, Maharashtra, India]',
+    isPlaceholder: true,
+    // Populate with a Google Maps / map embed URL and directions URL when confirmed
+    mapEmbedUrl: '',
+    directionsUrl: '',
   },
+
+  // Sample opening hours for demonstration only
+  hoursAreSample: true,
   hours: [
-    { days: 'Tuesday — Friday', time: '07:30 — 19:00' },
-    { days: 'Saturday — Sunday', time: '08:30 — 20:00' },
-    { days: 'Monday', time: 'Closed for Roasting' },
-  ],
+    { days: 'Monday – Friday', time: '9:00 AM – 9:00 PM' },
+    { days: 'Saturday', time: '9:00 AM – 10:00 PM' },
+    { days: 'Sunday', time: '10:00 AM – 8:00 PM' },
+  ] satisfies readonly OpeningHoursEntry[],
+
+  // Demonstration contact placeholders; set `*Configured: true` once verified live details are added
   contact: {
-    email: 'concierge@noirecoffee.com',
-    phone: '+1 (212) 555-0194',
+    email: 'hello@noire.example',
+    emailConfigured: false,
+    phone: '+91 XXXXX XXXXX',
+    phoneConfigured: false,
     instagramHandle: '@noire.coffee (Placeholder)',
-    // Set to your live profile URL when ready; empty string renders a non-broken placeholder link
     instagramUrl: '',
   },
+
+  // Configurable social accounts; leave `url` empty while accounts are not yet configured
+  socialChannels: [
+    {
+      id: 'instagram',
+      name: 'Instagram',
+      handle: 'Instagram Placeholder',
+      url: '',
+    },
+    {
+      id: 'facebook',
+      name: 'Facebook',
+      handle: 'Facebook Placeholder',
+      url: '',
+    },
+    {
+      id: 'youtube',
+      name: 'YouTube',
+      handle: 'YouTube Placeholder',
+      url: '',
+    },
+  ] satisfies readonly SocialChannel[],
 } as const;
 
 export const DESIGN_TOKENS = {

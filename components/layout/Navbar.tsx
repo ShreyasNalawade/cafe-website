@@ -264,7 +264,7 @@ export function Navbar() {
 
         {/* Overlay Footer */}
         <div className="relative flex flex-col gap-2 border-t border-[#C9A477]/15 pt-5 text-xs text-[#AFA194] sm:flex-row sm:items-center sm:justify-between">
-          <p>{BRAND.location.addressLine}</p>
+          <p>{BRAND.location.name} · {BRAND.location.city}</p>
           <p className="text-[#C9A477]">{BRAND.hours[0].days} · {BRAND.hours[0].time}</p>
         </div>
       </div>
