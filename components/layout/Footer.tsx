@@ -95,7 +95,7 @@ export function Footer() {
                     Journal
                   </span>
                   <span className="mt-1 block text-sm text-[#D9C9B3]">
-                    {BRAND.contact.instagram}
+                    {BRAND.contact.instagramHandle}
                   </span>
                 </li>
               </ul>

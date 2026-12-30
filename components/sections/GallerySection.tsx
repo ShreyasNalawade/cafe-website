@@ -1,13 +1,11 @@
 'use client';
 
-import { useRef } from 'react';
-import Image, { type StaticImageData } from 'next/image';
+import { useCallback, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useGSAP } from '@gsap/react';
-import atelierBarImg from '@/public/images/gallery/atelier-bar.jpg';
-import glassDripImg from '@/public/images/gallery/glass-drip-study.jpg';
-import espressoExtractionImg from '@/public/images/gallery/espresso-extraction.jpg';
-import cremaMacroImg from '@/public/images/gallery/crema-macro.jpg';
-import { GALLERY_FRAMES, type GalleryFrame } from '@/config/brand';
+import { GALLERY_FRAMES } from '@/config/brand';
+import { GALLERY_IMAGE_MAP } from '@/components/gallery/GalleryImages';
+import { GalleryLightbox } from '@/components/gallery/GalleryLightbox';
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { SplitWords } from '@/components/ui/AnimatedText';
@@ -21,23 +19,12 @@ import {
   prefersReducedMotion,
 } from '@/components/animations/animationUtils';
 
-const GALLERY_IMAGES: Record<GalleryFrame['imageKey'], StaticImageData> = {
-  interior: atelierBarImg,
-  drip: glassDripImg,
-  extraction: espressoExtractionImg,
-  crema: cremaMacroImg,
-};
-
-const FRAME_LAYOUT_CLASSES: Record<GalleryFrame['imageKey'], string> = {
-  interior: 'lg:col-span-7',
-  drip: 'lg:col-span-4 lg:col-start-9 lg:mt-16',
-  extraction: 'lg:col-span-4 lg:-mt-10',
-  crema: 'lg:col-span-7 lg:col-start-6 lg:mt-6',
-};
-
 export function GallerySection() {
   const sectionRef = useRef<HTMLElement>(null);
   const topRuleRef = useRef<HTMLDivElement>(null);
+  const activeTriggerRef = useRef<HTMLElement | null>(null);
+
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useGSAP(
     () => {
@@ -73,15 +60,27 @@ export function GallerySection() {
         animateImageReveal(frame, media, {
           trigger: frame,
           start: 'top 86%',
-          delay: (idx % 2) * 0.1,
+          delay: (idx % 2) * 0.08,
         });
         if (media) {
-          attachParallaxMedia(frame, media, idx % 2 === 0 ? 5 : 7);
+          attachParallaxMedia(frame, media, idx % 2 === 0 ? 4 : 6);
         }
       });
     },
     { scope: sectionRef }
   );
+
+  const handleOpenLightbox = useCallback(
+    (index: number, triggerEl: HTMLElement | null) => {
+      activeTriggerRef.current = triggerEl;
+      setLightboxIndex(index);
+    },
+    []
+  );
+
+  const handleCloseLightbox = useCallback(() => {
+    setLightboxIndex(null);
+  }, []);
 
   return (
     <section
@@ -95,7 +94,7 @@ export function GallerySection() {
           <div className="lg:col-span-7">
             <SectionHeading
               indexLabel="05"
-              eyebrow="Atelier Journal"
+              eyebrow="Atelier Gallery"
               title={
                 <span id="gallery-heading" className="block">
                   <SplitWords
@@ -115,8 +114,9 @@ export function GallerySection() {
           </div>
 
           <p className="gallery-reveal type-body max-w-md text-[#AFA194] lg:col-span-5 lg:justify-self-end lg:text-right">
-            Quiet moments inside the Mercer Street bar — warm steel, smoked
-            glass, and slow morning light.
+            Eight intimate perspectives of the NOIRÉ experience—from warm room
+            architecture and extraction physics to quiet late-afternoon pours.
+            Select any plate to inspect full screen.
           </p>
         </div>
 
@@ -126,48 +126,69 @@ export function GallerySection() {
           className="h-px w-full bg-[#C9A477]/16"
         />
 
-        {/* Asymmetric 12-Column Editorial Image Grid */}
+        {/* Asymmetrical 8-Theme Editorial Photo Grid */}
         <div className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-2 lg:mt-20 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-16">
           {GALLERY_FRAMES.map((frame, index) => (
             <figure
               key={frame.id}
-              className={`group ${FRAME_LAYOUT_CLASSES[frame.imageKey]}`}
+              className={`group ${frame.layoutClass}`}
             >
-              <div
+              <button
+                type="button"
+                onClick={(e) => handleOpenLightbox(index, e.currentTarget)}
+                aria-label={`Open ${frame.title} in gallery lightbox`}
                 data-cursor="image"
-                className={`gallery-frame relative w-full overflow-hidden bg-[#24150F] ${frame.aspectClass}`}
+                className="block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A477] focus-visible:ring-offset-4 focus-visible:ring-offset-[#17100D]"
               >
-                <div className="gallery-media relative h-full w-full">
-                  <Image
-                    src={GALLERY_IMAGES[frame.imageKey]}
-                    alt={frame.alt}
-                    fill
-                    placeholder="blur"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 48vw, 50vw"
-                    className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                <div
+                  className={`gallery-frame relative w-full overflow-hidden bg-[#24150F] ${frame.aspectClass}`}
+                >
+                  <div className="gallery-media relative h-full w-full">
+                    <Image
+                      src={GALLERY_IMAGE_MAP[frame.imageKey]}
+                      alt={frame.alt}
+                      fill
+                      loading="lazy"
+                      placeholder="blur"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 48vw, 50vw"
+                      className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#C9A477]/15 transition-colors duration-500 group-hover:ring-[#C9A477]/40"
                   />
                 </div>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#C9A477]/15"
-                />
-              </div>
 
-              <figcaption className="gallery-reveal mt-4 flex items-baseline justify-between gap-6 border-b border-[#C9A477]/12 pb-3.5">
-                <div>
-                  <h3 className="font-serif text-xl text-[#F8F5EF]">
-                    {frame.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-[#AFA194]">{frame.caption}</p>
-                </div>
-                <span className="shrink-0 font-serif text-xs italic text-[#C9A477]">
-                  Plate 0{index + 1}
-                </span>
-              </figcaption>
+                <figcaption className="gallery-reveal mt-4 flex items-baseline justify-between gap-6 border-b border-[#C9A477]/12 pb-3.5">
+                  <div>
+                    <span className="block text-[10px] tracking-[0.2em] text-[#C9A477] uppercase">
+                      {frame.theme}
+                    </span>
+                    <h3 className="mt-1 font-serif text-xl text-[#F8F5EF] transition-colors group-hover:text-[#F3E9D8]">
+                      {frame.title}
+                    </h3>
+                    <p className="mt-1 text-xs text-[#AFA194]">
+                      {frame.caption}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-serif text-xs italic text-[#C9A477]">
+                    Plate {String(index + 1).padStart(2, '0')}
+                  </span>
+                </figcaption>
+              </button>
             </figure>
           ))}
         </div>
       </Container>
+
+      <GalleryLightbox
+        frames={GALLERY_FRAMES}
+        activeIndex={lightboxIndex}
+        onClose={handleCloseLightbox}
+        onChangeIndex={setLightboxIndex}
+        restoreFocusRef={activeTriggerRef}
+      />
     </section>
   );
 }
