@@ -20,12 +20,12 @@ interface CoffeeCupProps {
 /**
  * Generates subtle artisanal stoneware glaze color, roughness, and bump textures.
  */
-function createCeramicTextures(): {
+function createCeramicTextures(size: number): {
   map: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
 } {
-  const size = 512;
+  const isCompact = size <= 256;
 
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
@@ -79,7 +79,8 @@ function createCeramicTextures(): {
       return (seed - 1) / 2147483646;
     };
 
-    for (let i = 0; i < 2400; i++) {
+    const fleckCount = isCompact ? 950 : 2400;
+    for (let i = 0; i < fleckCount; i++) {
       const x = nextRand() * size;
       const y = nextRand() * size;
       const r = 0.5 + nextRand() * 1.4;
@@ -110,7 +111,7 @@ function createCeramicTextures(): {
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.ClampToEdgeWrapping;
-  map.anisotropy = 4;
+  map.anisotropy = isCompact ? 1 : 4;
 
   const roughnessMap = new THREE.CanvasTexture(roughCanvas);
   roughnessMap.wrapS = THREE.RepeatWrapping;
@@ -126,13 +127,13 @@ function createCeramicTextures(): {
 /**
  * Generates an organic tiger-striped espresso crema surface texture + micro-foam bump.
  */
-function createEspressoTextures(): {
+function createEspressoTextures(size: number): {
   map: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
 } {
-  const size = 512;
   const half = size / 2;
+  const isCompact = size <= 256;
 
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
@@ -204,7 +205,8 @@ function createEspressoTextures(): {
     }
 
     // Fine micro-foam bubbles concentrated near mid-outer crema band
-    for (let i = 0; i < 1600; i++) {
+    const bubbleCount = isCompact ? 640 : 1600;
+    for (let i = 0; i < bubbleCount; i++) {
       const a = nextRand() * Math.PI * 2;
       const rDist = Math.pow(nextRand(), 0.72) * half * 0.96;
       const bx = half + Math.cos(a) * rDist;
@@ -235,7 +237,7 @@ function createEspressoTextures(): {
 
   const map = new THREE.CanvasTexture(colorCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
+  map.anisotropy = isCompact ? 1 : 4;
 
   const roughnessMap = new THREE.CanvasTexture(roughCanvas);
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
@@ -262,7 +264,10 @@ export function CoffeeCup({
     ceramicTextures,
     espressoTextures,
   } = useMemo(() => {
-    const radialSegments = profile === 'mobile' ? 64 : 96;
+    const isMobile = profile === 'mobile';
+    const radialSegments = isMobile ? 48 : 88;
+    const splinePoints = isMobile ? 56 : 84;
+    const textureSize = isMobile ? 256 : 512;
 
     // Sculpted artisanal demitasse ceramic profile:
     // Ordered bottom-center -> outer foot -> outer belly -> rolled rim -> inner wall -> inner floor center
@@ -290,7 +295,7 @@ export function CoffeeCup({
 
     const spline = new THREE.SplineCurve(profileControlPoints);
     const sampledProfile = spline
-      .getPoints(84)
+      .getPoints(splinePoints)
       .map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
     const cupGeo = new THREE.LatheGeometry(sampledProfile, radialSegments);
     cupGeo.computeVertexNormals();
@@ -340,8 +345,8 @@ export function CoffeeCup({
     }
     uvAttr.needsUpdate = true;
 
-    const cTextures = createCeramicTextures();
-    const eTextures = createEspressoTextures();
+    const cTextures = createCeramicTextures(textureSize);
+    const eTextures = createEspressoTextures(textureSize);
 
     const cMaterial = new THREE.MeshPhysicalMaterial({
       map: cTextures.map,
@@ -404,7 +409,8 @@ export function CoffeeCup({
     espressoTextures,
   ]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const root = rootRef.current;
     const floatGroup = floatGroupRef.current;
     if (!root || !floatGroup) return;

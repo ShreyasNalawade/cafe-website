@@ -181,7 +181,8 @@ export function SteamEffect({
     };
   }, [geometry, materials]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const root = rootRef.current;
     if (!root) return;
 

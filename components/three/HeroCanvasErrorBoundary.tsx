@@ -52,7 +52,11 @@ export function isWebGLAvailable(): boolean {
       canvas.getContext('webgl2') ||
       canvas.getContext('webgl') ||
       canvas.getContext('experimental-webgl');
-    return Boolean(context);
+    const available = Boolean(context);
+    if (context && 'getExtension' in context) {
+      context.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    return available;
   } catch {
     return false;
   }

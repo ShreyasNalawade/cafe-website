@@ -13,6 +13,8 @@ export function CustomCursor() {
 
   const ringRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
+  const visibleRef = useRef(false);
+  const modeRef = useRef<CursorMode>('default');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -60,15 +62,26 @@ export function CustomCursor() {
     };
 
     const handleMouseMove = (e: MouseEvent) => {
-      setVisible(true);
+      if (!visibleRef.current) {
+        visibleRef.current = true;
+        setVisible(true);
+      }
+
       xToRing(e.clientX);
       yToRing(e.clientY);
       xToDot(e.clientX);
       yToDot(e.clientY);
-      setMode(resolveMode(e.target));
+
+      const nextMode = resolveMode(e.target);
+      if (nextMode !== modeRef.current) {
+        modeRef.current = nextMode;
+        setMode(nextMode);
+      }
     };
 
     const handleMouseLeave = () => {
+      visibleRef.current = false;
+      modeRef.current = 'default';
       setVisible(false);
       setMode('default');
     };

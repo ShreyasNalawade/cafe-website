@@ -18,10 +18,16 @@ export function Navbar() {
 
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const scrolledRef = useRef(false);
 
   useEffect(() => {
     const onScroll = () => {
-      setIsScrolled(window.scrollY > 36);
+      const next = window.scrollY > 36;
+      if (next !== scrolledRef.current) {
+        scrolledRef.current = next;
+        setIsScrolled(next);
+      }
     };
 
     onScroll();
@@ -31,7 +37,7 @@ export function Navbar() {
 
   // Track visible section to highlight desktop nav links subtly
   useEffect(() => {
-    const sectionIds = ['home', 'our-story', 'coffee', 'experience'];
+    const sectionIds = ['home', 'our-story', 'coffee', 'experience', 'gallery', 'reserve'];
     const elements = sectionIds
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
@@ -53,7 +59,7 @@ export function Navbar() {
     return () => observer.disconnect();
   }, []);
 
-  // Prevent background interaction and handle Escape when mobile drawer is open
+  // Prevent background interaction, trap focus, and handle Escape when mobile drawer is open
   useEffect(() => {
     const shell = document.getElementById('page-shell');
 
@@ -67,9 +73,33 @@ export function Navbar() {
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isMobileOpen) {
+      if (!isMobileOpen) return;
+
+      if (e.key === 'Escape') {
         setIsMobileOpen(false);
         toggleBtnRef.current?.focus();
+        return;
+      }
+
+      if (e.key === 'Tab' && mobileDrawerRef.current) {
+        const focusables =
+          mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), a[href]:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])'
+          );
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -100,6 +130,7 @@ export function Navbar() {
   return (
     <>
       <header
+        inert={isMobileOpen || undefined}
         className={`fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,padding,backdrop-filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isScrolled
             ? 'border-b border-[#C9A477]/18 bg-[#17100D]/88 py-4 backdrop-blur-md'
@@ -194,10 +225,12 @@ export function Navbar() {
       {/* Full-Screen Accessible Mobile Navigation Overlay */}
       <div
         id="mobile-navigation"
+        ref={mobileDrawerRef}
         role="dialog"
         aria-modal="true"
         aria-label="Mobile navigation"
         aria-hidden={!isMobileOpen}
+        inert={!isMobileOpen || undefined}
         className={`fixed inset-0 z-50 flex flex-col justify-between bg-[#17100D] px-6 py-7 transition-[opacity,visibility] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-10 lg:hidden ${
           isMobileOpen
             ? 'pointer-events-auto visible opacity-100'

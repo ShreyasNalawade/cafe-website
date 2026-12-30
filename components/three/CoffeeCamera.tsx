@@ -24,7 +24,8 @@ export function CoffeeCamera({
 }: CoffeeCameraProps) {
   const lookTargetRef = useRef(new THREE.Vector3(0.18, 0.06, 0));
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const cam = state.camera;
     const scrollProgress = scrollStateRef.current?.progress ?? 0;
     const pointer = pointerRef.current;

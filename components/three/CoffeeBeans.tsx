@@ -285,7 +285,8 @@ export function CoffeeBeans({
     };
   }, [geometry, material, textures]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const mesh = meshRef.current;
     if (!mesh) return;
 

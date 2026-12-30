@@ -195,6 +195,10 @@ export function ExperienceSection() {
       aria-labelledby="experience-heading"
       className="relative overflow-x-clip border-t border-[#C9A477]/12 bg-[#1B110D]"
     >
+      <h2 id="experience-heading" className="sr-only">
+        From Bean to Moment
+      </h2>
+
       {/* DESKTOP PINNED SEQUENCE (lg and up) */}
       <div
         ref={pinnedContainerRef}
@@ -218,14 +222,14 @@ export function ExperienceSection() {
                   <span className="type-eyebrow">Scroll Story</span>
                 </div>
 
-                <h2
-                  id="experience-heading"
+                <p
+                  aria-hidden="true"
                   className="type-section mt-5 text-[#F8F5EF]"
                 >
                   FROM BEAN
                   <br />
                   <span className="italic text-[#C9A477]">TO MOMENT.</span>
-                </h2>
+                </p>
 
                 {/* Scrub Progress Indicator */}
                 <div className="mt-8 flex items-center gap-4">
@@ -291,6 +295,7 @@ export function ExperienceSection() {
                     src={STAGE_MEDIA[0].src}
                     alt={STAGE_MEDIA[0].alt}
                     fill
+                    loading="lazy"
                     placeholder="blur"
                     sizes="56vw"
                     className="object-cover"
@@ -303,6 +308,7 @@ export function ExperienceSection() {
                     src={STAGE_MEDIA[1].src}
                     alt={STAGE_MEDIA[1].alt}
                     fill
+                    loading="lazy"
                     placeholder="blur"
                     sizes="56vw"
                     className="object-cover"
@@ -315,6 +321,7 @@ export function ExperienceSection() {
                     src={STAGE_MEDIA[2].src}
                     alt={STAGE_MEDIA[2].alt}
                     fill
+                    loading="lazy"
                     placeholder="blur"
                     sizes="56vw"
                     className="object-cover object-center"
@@ -342,14 +349,14 @@ export function ExperienceSection() {
             <span className="type-eyebrow">Scroll Story</span>
           </div>
 
-          <h2 className="type-section mt-5 text-[#F8F5EF]">
+          <p aria-hidden="true" className="type-section mt-5 text-[#F8F5EF]">
             <SplitWords
               text="FROM BEAN TO MOMENT."
               wordClassName="exp-mobile-word"
               highlightWords={['MOMENT']}
               highlightClassName="italic text-[#C9A477]"
             />
-          </h2>
+          </p>
 
           <div className="mt-12 flex flex-col gap-14">
             {EXPERIENCE_STAGES.map((stage, idx) => (
@@ -360,6 +367,7 @@ export function ExperienceSection() {
                       src={STAGE_MEDIA[idx].src}
                       alt={STAGE_MEDIA[idx].alt}
                       fill
+                      loading="lazy"
                       placeholder="blur"
                       sizes="(max-width: 1024px) 100vw, 50vw"
                       className="object-cover"

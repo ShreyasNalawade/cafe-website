@@ -145,6 +145,7 @@ export function FeaturedCoffeeSection() {
                       src={COFFEE_IMAGES[item.imageKey]}
                       alt={item.alt}
                       fill
+                      loading="lazy"
                       placeholder="blur"
                       sizes="(max-width: 768px) 100vw, (max-width: 1024px) 48vw, 31vw"
                       className="object-cover object-center transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045]"

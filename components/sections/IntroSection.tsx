@@ -139,6 +139,7 @@ export function IntroSection() {
             src={slowRitualImg}
             alt=""
             fill
+            loading="lazy"
             sizes="100vw"
             className="object-cover object-center blur-[2px] saturate-75"
           />
@@ -230,6 +231,7 @@ export function IntroSection() {
                     src={slowRitualImg}
                     alt="Artisan pouring water from a matte black gooseneck kettle into a dark ceramic V60 dripper"
                     fill
+                    loading="lazy"
                     placeholder="blur"
                     sizes="(max-width: 1024px) 100vw, 40vw"
                     className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"

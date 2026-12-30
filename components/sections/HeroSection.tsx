@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import gsap from 'gsap';
@@ -32,6 +32,23 @@ export function HeroSection() {
 
   const [sceneReady, setSceneReady] = useState(false);
   const [useFallbackBackdrop, setUseFallbackBackdrop] = useState(false);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
+
+  // Pause background 3D frame rendering once visitor scrolls past the hero
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsHeroVisible(entry.isIntersecting);
+      },
+      { threshold: 0.01 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const handleSceneReady = useCallback(() => {
     setSceneReady(true);
@@ -184,6 +201,7 @@ export function HeroSection() {
       >
         <DynamicCoffeeScene
           scrollStateRef={scrollStateRef}
+          active={isHeroVisible}
           onReady={handleSceneReady}
           onFallback={handleSceneFallback}
         />

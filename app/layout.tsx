@@ -22,10 +22,57 @@ const manrope = Manrope({
   display: 'swap',
 });
 
+const SITE_TITLE = 'NOIRÉ | A Premium Specialty Coffee Experience';
+const SITE_DESCRIPTION =
+  'Discover NOIRÉ — thoughtfully crafted coffee, unforgettable flavours, and moments worth remembering.';
+
+function resolveConfiguredSiteUrl(): URL | undefined {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return undefined;
+
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+      ? parsed
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const siteUrl = resolveConfiguredSiteUrl();
+
 export const metadata: Metadata = {
-  title: 'NOIRÉ — Specialty Coffee House & Roastery',
-  description:
-    'An extraordinary coffee experience, crafted for moments worth remembering. Rare single-origin harvests, cast-iron roasting, and unhurried hospitality.',
+  ...(siteUrl ? { metadataBase: siteUrl, alternates: { canonical: '/' } } : {}),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: 'NOIRÉ',
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    type: 'website',
+    siteName: 'NOIRÉ',
+    locale: 'en_IN',
+    ...(siteUrl
+      ? {
+          url: '/',
+          images: [
+            {
+              url: '/images/hero/hero-espresso.jpg',
+              width: 1152,
+              height: 864,
+              alt: 'NOIRÉ dark stoneware cup of espresso with warm crema',
+            },
+          ],
+        }
+      : {}),
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    ...(siteUrl ? { images: ['/images/hero/hero-espresso.jpg'] } : {}),
+  },
 };
 
 export const viewport: Viewport = {

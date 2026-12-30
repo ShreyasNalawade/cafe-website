@@ -35,80 +35,6 @@ export interface BaseMotionOptions {
 }
 
 /**
- * Subtle editorial fade-in animation.
- */
-export function animateFadeIn(
-  target: gsap.TweenTarget,
-  options: BaseMotionOptions = {}
-): gsap.core.Tween | null {
-  ensureGSAPRegistered();
-  if (prefersReducedMotion()) return null;
-
-  const {
-    delay = 0,
-    duration = 0.85,
-    ease = LUXURY_EASE,
-    trigger,
-    start = 'top 86%',
-  } = options;
-
-  return gsap.from(target, {
-    opacity: 0,
-    duration,
-    delay,
-    ease,
-    clearProps: 'opacity',
-    ...(trigger
-      ? {
-          scrollTrigger: {
-            trigger,
-            start,
-            once: true,
-          },
-        }
-      : {}),
-  });
-}
-
-/**
- * Subtle slide-up reveal for blocks, captions, and section content.
- */
-export function animateSlideUp(
-  target: gsap.TweenTarget,
-  options: BaseMotionOptions & { y?: number } = {}
-): gsap.core.Tween | null {
-  ensureGSAPRegistered();
-  if (prefersReducedMotion()) return null;
-
-  const {
-    y = 26,
-    delay = 0,
-    duration = 0.9,
-    ease = LUXURY_EASE,
-    trigger,
-    start = 'top 86%',
-  } = options;
-
-  return gsap.from(target, {
-    y,
-    opacity: 0,
-    duration,
-    delay,
-    ease,
-    clearProps: 'transform,opacity',
-    ...(trigger
-      ? {
-          scrollTrigger: {
-            trigger,
-            start,
-            once: true,
-          },
-        }
-      : {}),
-  });
-}
-
-/**
  * Staggered text / line entrance animation.
  */
 export function animateStaggerText(
@@ -264,10 +190,12 @@ export function animateHorizontalRule(
 
 /**
  * Editorial image reveal: smooth clip-path curtain combined with subtle scale settle.
+ * Scales the inner media child (`<img>`) cleanly when present so parent parallax wrappers
+ * keep sole ownership of scroll-driven transforms without GSAP property collisions.
  */
 export function animateImageReveal(
   frame: gsap.DOMTarget,
-  media: gsap.TweenTarget | null,
+  media: HTMLElement | null,
   options: BaseMotionOptions = {}
 ): gsap.core.Timeline | null {
   ensureGSAPRegistered();
@@ -275,7 +203,7 @@ export function animateImageReveal(
 
   const {
     delay = 0,
-    duration = 1.15,
+    duration = 1.1,
     ease = 'power3.inOut',
     trigger = frame,
     start = 'top 84%',
@@ -298,12 +226,13 @@ export function animateImageReveal(
     clearProps: 'clipPath,opacity',
   });
 
-  if (media) {
+  const zoomTarget = media?.firstElementChild ?? media;
+  if (zoomTarget && zoomTarget !== media) {
     tl.from(
-      media,
+      zoomTarget,
       {
-        scale: 1.09,
-        duration: duration + 0.22,
+        scale: 1.07,
+        duration: duration + 0.2,
         ease: LUXURY_EASE,
         clearProps: 'transform',
       },
@@ -316,6 +245,7 @@ export function animateImageReveal(
 
 /**
  * Subtle continuous scroll parallax for inner image media inside an overflow-hidden frame.
+ * Disabled on compact mobile screens (<768px) to prevent excessive scrub compositing.
  */
 export function attachParallaxMedia(
   frame: gsap.DOMTarget,
@@ -324,6 +254,9 @@ export function attachParallaxMedia(
 ): gsap.core.Tween | null {
   ensureGSAPRegistered();
   if (prefersReducedMotion()) return null;
+  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    return null;
+  }
 
   return gsap.fromTo(
     media,
@@ -356,28 +289,4 @@ export function animateSectionReveal(
     stagger: options.stagger ?? 0.1,
     y: options.y ?? 24,
   });
-}
-
-/**
- * Returns hover enter/leave handlers for subtle directional arrow micro-interactions.
- */
-export function createButtonHoverHandlers(arrowEl: HTMLElement | null) {
-  return {
-    onEnter: () => {
-      if (!arrowEl || prefersReducedMotion()) return;
-      gsap.to(arrowEl, {
-        x: 4,
-        duration: 0.32,
-        ease: LUXURY_EASE,
-      });
-    },
-    onLeave: () => {
-      if (!arrowEl || prefersReducedMotion()) return;
-      gsap.to(arrowEl, {
-        x: 0,
-        duration: 0.32,
-        ease: LUXURY_EASE,
-      });
-    },
-  };
 }

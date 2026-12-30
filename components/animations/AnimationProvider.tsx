@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type Lenis from 'lenis';
 import { ensureGSAPRegistered } from './animationUtils';
 
@@ -20,10 +20,12 @@ export function AnimationProvider({
 }: {
   children: React.ReactNode;
 }) {
-  ensureGSAPRegistered();
-
   const [lenis, setLenis] = useState<Lenis | null>(null);
   const [preloaderReady, setPreloaderReady] = useState(false);
+
+  useEffect(() => {
+    ensureGSAPRegistered();
+  }, []);
 
   const setLenisInstance = useCallback((instance: Lenis | null) => {
     setLenis(instance);

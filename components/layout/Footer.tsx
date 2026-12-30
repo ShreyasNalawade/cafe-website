@@ -155,14 +155,12 @@ export function Footer() {
 
             <div className="flex flex-wrap items-center gap-6">
               <span
-                aria-disabled="true"
                 className="text-[#AFA194]/75"
                 title="Privacy Policy page placeholder"
               >
                 Privacy Policy (Placeholder)
               </span>
               <span
-                aria-disabled="true"
                 className="text-[#AFA194]/75"
                 title="Terms & Conditions page placeholder"
               >

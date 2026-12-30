@@ -22,18 +22,21 @@ import {
 
 interface CoffeeSceneProps {
   scrollStateRef: React.RefObject<HeroScrollState>;
+  active?: boolean;
   onReady?: () => void;
   onFallback?: () => void;
 }
 
 export function CoffeeScene({
   scrollStateRef,
+  active = true,
   onReady,
   onFallback,
 }: CoffeeSceneProps) {
   const [webglSupported, setWebglSupported] = useState<boolean | null>(null);
   const [profile, setProfile] = useState<ViewportProfile>('desktop');
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [tabVisible, setTabVisible] = useState(true);
 
   const pointerRef = useRef<PointerTargetState>({ x: 0, y: 0 });
   const contextLostCleanupRef = useRef<(() => void) | null>(null);
@@ -63,13 +66,19 @@ export function CoffeeScene({
       setReducedMotion(event.matches);
     };
 
+    const handleVisibilityChange = () => {
+      setTabVisible(!document.hidden);
+    };
+
     window.addEventListener('resize', handleResize, { passive: true });
     motionQuery.addEventListener('change', handleMotionChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       window.cancelAnimationFrame(frameId);
       window.removeEventListener('resize', handleResize);
       motionQuery.removeEventListener('change', handleMotionChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       contextLostCleanupRef.current?.();
     };
   }, [onFallback]);
@@ -110,9 +119,12 @@ export function CoffeeScene({
     return null;
   }
 
+  const shouldRunLoop = active && tabVisible;
+
   return (
     <HeroCanvasErrorBoundary fallback={null} onError={onFallback}>
       <Canvas
+        frameloop={shouldRunLoop ? 'always' : 'demand'}
         dpr={profile === 'mobile' ? [1, 1.5] : [1, 2]}
         camera={{ position: [0.05, 0.56, 4.35], fov: 35, near: 0.1, far: 30 }}
         gl={{

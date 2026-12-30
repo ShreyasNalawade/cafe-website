@@ -44,24 +44,23 @@ export function Preloader() {
       return () => window.cancelAnimationFrame(id);
     }
 
-    // Subtle initial typography entry
     const introTl = gsap.timeline();
     introTl
       .fromTo(
         wordmark,
-        { y: 18, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.45, ease: LUXURY_EASE }
+        { y: 16, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.36, ease: LUXURY_EASE }
       )
       .fromTo(
         subtitle,
-        { y: 10, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.4, ease: LUXURY_EASE },
-        '-=0.25'
+        { y: 8, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.32, ease: LUXURY_EASE },
+        '-=0.22'
       )
       .to(
         bar,
-        { scaleX: 0.65, duration: 0.45, ease: 'power2.out' },
-        0.05
+        { scaleX: 0.72, duration: 0.36, ease: 'power2.out' },
+        0.04
       );
 
     const finishPreloader = () => {
@@ -80,28 +79,28 @@ export function Preloader() {
       exitTl
         .to(bar, {
           scaleX: 1,
-          duration: 0.25,
+          duration: 0.2,
           ease: 'power2.out',
         })
         .to(
           [wordmark, subtitle],
           {
-            y: -14,
+            y: -12,
             opacity: 0,
-            duration: 0.32,
-            stagger: 0.04,
+            duration: 0.26,
+            stagger: 0.03,
             ease: 'power2.in',
           },
-          '-=0.05'
+          '-=0.04'
         )
         .to(
           root,
           {
             yPercent: -100,
-            duration: 0.65,
+            duration: 0.52,
             ease: CURTAIN_EASE,
           },
-          '-=0.14'
+          '-=0.12'
         );
     };
 
@@ -118,10 +117,10 @@ export function Preloader() {
             window.addEventListener('error', done, { once: true });
           });
 
-    // Hard cap at 900ms so no slow asset or network hiccup ever delays usability
-    const safetyTimer = window.setTimeout(finishPreloader, 900);
+    // Hard cap at 550ms so no slow asset or network hiccup ever delays LCP visibility
+    const safetyTimer = window.setTimeout(finishPreloader, 550);
     const minVisibleTimer = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 360);
+      window.setTimeout(resolve, 180);
     });
 
     Promise.all([waitForFonts, waitForDocument, minVisibleTimer])
