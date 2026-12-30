@@ -1,26 +1,171 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-primary: #17100d;
+  --bg-secondary: #24150f;
+  --surface-dark: #302018;
+  --cream-primary: #f3e9d8;
+  --cream-secondary: #d9c9b3;
+  --gold-muted: #c9a477;
+  --caramel: #b87946;
+  --text-primary: #f8f5ef;
+  --text-secondary: #afa194;
+  --border-subtle: rgba(201, 164, 119, 0.16);
+  --border-strong: rgba(201, 164, 119, 0.34);
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-espresso-950: #17100d;
+  --color-espresso-900: #24150f;
+  --color-espresso-800: #302018;
+  --color-cream-100: #f3e9d8;
+  --color-cream-200: #d9c9b3;
+  --color-gold-400: #c9a477;
+  --color-caramel-500: #b87946;
+  --color-ivory-50: #f8f5ef;
+  --color-taupe-400: #afa194;
+
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-manrope), system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+    scroll-behavior: auto;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--gold-muted);
+    color: var(--bg-primary);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--gold-muted);
+    outline-offset: 3px;
+  }
+
+  section[id],
+  footer[id] {
+    scroll-margin-top: 5.5rem;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Subtle luxury grain overlay (CSS-only SVG noise, zero network calls) */
+.noire-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px 200px;
+}
+
+/* Editorial typography helpers with responsive clamp() */
+.type-hero {
+  font-family: var(--font-serif);
+  font-size: clamp(3.15rem, 6.8vw, 7.25rem);
+  line-height: 0.94;
+  letter-spacing: -0.025em;
+  font-weight: 400;
+}
+
+.type-section {
+  font-family: var(--font-serif);
+  font-size: clamp(2.35rem, 4.7vw, 4.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+}
+
+.type-subheading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.3vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+}
+
+.type-eyebrow {
+  font-family: var(--font-sans);
+  font-size: clamp(0.6875rem, 0.78vw, 0.75rem);
+  line-height: 1.4;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.type-body {
+  font-family: var(--font-sans);
+  font-size: clamp(0.9375rem, 1.05vw, 1.0625rem);
+  line-height: 1.72;
+  letter-spacing: 0.005em;
+}
+
+/* Refined directional underline for editorial nav links */
+.nav-link-underline {
+  position: relative;
+}
+
+.nav-link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 1px;
+  background-color: var(--gold-muted);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.42s var(--ease-editorial);
+}
+
+.nav-link-underline:hover::after,
+.nav-link-underline:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* Custom subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 164, 119, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 164, 119, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .nav-link-underline::after {
+    transition: none;
+  }
 }
