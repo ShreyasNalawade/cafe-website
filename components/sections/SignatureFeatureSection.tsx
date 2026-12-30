@@ -1,13 +1,21 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { SIGNATURE_PRODUCT, type CoffeeProduct } from '@/config/menu';
 import { MENU_IMAGE_MAP } from '@/components/menu/MenuImages';
-import { ProductDetailModal } from '@/components/menu/ProductDetailModal';
 import { Container } from '@/components/ui/Container';
+
+const DynamicProductDetailModal = dynamic(
+  () =>
+    import('@/components/menu/ProductDetailModal').then(
+      (mod) => mod.ProductDetailModal
+    ),
+  { ssr: false }
+);
 import { Button } from '@/components/ui/Button';
 import { SplitWords } from '@/components/ui/AnimatedText';
 import {
@@ -30,6 +38,7 @@ export function SignatureFeatureSection() {
   const [detailProduct, setDetailProduct] = useState<CoffeeProduct | null>(
     null
   );
+  const [modalMounted, setModalMounted] = useState(false);
 
   useGSAP(
     () => {
@@ -85,6 +94,7 @@ export function SignatureFeatureSection() {
   const handleOpenDetail = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
       triggerRef.current = e.currentTarget;
+      setModalMounted(true);
       setDetailProduct(SIGNATURE_PRODUCT);
     },
     []
@@ -115,7 +125,7 @@ export function SignatureFeatureSection() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(184,121,70,0.14),transparent_60%)]"
       />
 
-      <Container size="wide" className="relative z-10">
+      <Container size="wide" className="relative z-20">
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-14">
           {/* Left: Sculptural Product Frame */}
           <div className="lg:col-span-5">
@@ -241,11 +251,13 @@ export function SignatureFeatureSection() {
         </div>
       </Container>
 
-      <ProductDetailModal
-        product={detailProduct}
-        onClose={handleCloseDetail}
-        restoreFocusRef={triggerRef}
-      />
+      {modalMounted && (
+        <DynamicProductDetailModal
+          product={detailProduct}
+          onClose={handleCloseDetail}
+          restoreFocusRef={triggerRef}
+        />
+      )}
     </section>
   );
 }

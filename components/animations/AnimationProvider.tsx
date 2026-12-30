@@ -1,6 +1,12 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 import type Lenis from 'lenis';
 import { ensureGSAPRegistered } from './animationUtils';
 
@@ -11,6 +17,10 @@ interface AnimationContextValue {
   setScrollLocked: (locked: boolean) => void;
   preloaderReady: boolean;
   markPreloaderDone: () => void;
+  sceneReady: boolean;
+  markSceneReady: () => void;
+  sceneFallback: boolean;
+  markSceneFallback: () => void;
 }
 
 const AnimationContext = createContext<AnimationContextValue | null>(null);
@@ -22,6 +32,8 @@ export function AnimationProvider({
 }) {
   const [lenis, setLenis] = useState<Lenis | null>(null);
   const [preloaderReady, setPreloaderReady] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [sceneFallback, setSceneFallback] = useState(false);
 
   useEffect(() => {
     ensureGSAPRegistered();
@@ -33,6 +45,15 @@ export function AnimationProvider({
 
   const markPreloaderDone = useCallback(() => {
     setPreloaderReady(true);
+  }, []);
+
+  const markSceneReady = useCallback(() => {
+    setSceneReady(true);
+  }, []);
+
+  const markSceneFallback = useCallback(() => {
+    setSceneFallback(true);
+    setSceneReady(false);
   }, []);
 
   const setScrollLocked = useCallback(
@@ -92,6 +113,10 @@ export function AnimationProvider({
         setScrollLocked,
         preloaderReady,
         markPreloaderDone,
+        sceneReady,
+        markSceneReady,
+        sceneFallback,
+        markSceneFallback,
       }}
     >
       {children}

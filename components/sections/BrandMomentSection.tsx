@@ -79,7 +79,7 @@ export function BrandMomentSection() {
       {/* Full-Width Atmospheric Parallax Photography */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 select-none overflow-hidden"
+        className="pointer-events-none absolute inset-0 z-[15] select-none overflow-hidden"
       >
         <div ref={bgMediaRef} className="relative h-full w-full">
           <Image
@@ -98,7 +98,7 @@ export function BrandMomentSection() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(23,16,13,0.45),rgba(23,16,13,0.88)_75%)]" />
       </div>
 
-      <Container size="narrow" className="relative z-10 text-center">
+      <Container size="narrow" className="relative z-20 text-center">
         <p className="moment-banner-fade type-eyebrow text-[#C9A477]">
           Atelier Pause
         </p>

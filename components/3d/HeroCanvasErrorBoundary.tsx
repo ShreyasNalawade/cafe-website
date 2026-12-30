@@ -39,7 +39,7 @@ export class HeroCanvasErrorBoundary extends Component<
 }
 
 /**
- * Checks whether the client browser can initialize a WebGL context safely.
+ * Checks whether WebGL initializes cleanly and immediately releases the probe context.
  */
 export function isWebGLAvailable(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') {

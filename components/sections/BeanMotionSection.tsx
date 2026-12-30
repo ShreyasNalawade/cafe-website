@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { Container } from '@/components/ui/Container';
@@ -120,8 +120,8 @@ function getBeanSpriteCanvas(variant: 0 | 1 | 2): HTMLCanvasElement {
   const cached = SPRITE_CACHE.get(variant);
   if (cached) return cached;
 
-  const width = 180;
-  const height = 240;
+  const width = 120;
+  const height = 160;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -265,14 +265,17 @@ function BeanSprite({
   variant,
   sizePx,
   depth,
+  shouldRender,
 }: {
   variant: 0 | 1 | 2;
   sizePx: number;
   depth: 'back' | 'mid' | 'front';
+  shouldRender: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (!shouldRender) return;
     const target = canvasRef.current;
     if (!target) return;
     const source = getBeanSpriteCanvas(variant);
@@ -281,15 +284,15 @@ function BeanSprite({
 
     ctx.clearRect(0, 0, target.width, target.height);
     ctx.drawImage(source, 0, 0, target.width, target.height);
-  }, [variant]);
+  }, [shouldRender, variant]);
 
   const heightPx = Math.round((sizePx * 4) / 3);
 
   return (
     <canvas
       ref={canvasRef}
-      width={180}
-      height={240}
+      width={120}
+      height={160}
       style={{ width: sizePx, height: heightPx }}
       aria-hidden="true"
       className={
@@ -306,6 +309,29 @@ export function BeanMotionSection() {
   const bgTopWordRef = useRef<HTMLDivElement>(null);
   const bgBottomWordRef = useRef<HTMLDivElement>(null);
   const ruleRef = useRef<HTMLDivElement>(null);
+  const [spritesActive, setSpritesActive] = useState(false);
+
+  // Defer offscreen bean sprite rasterization until approaching viewport
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      const id = window.requestAnimationFrame(() => setSpritesActive(true));
+      return () => window.cancelAnimationFrame(id);
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setSpritesActive(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '450px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useGSAP(
     () => {
@@ -471,6 +497,7 @@ export function BeanMotionSection() {
                 variant={bean.variant}
                 sizePx={bean.sizePx}
                 depth={bean.depth}
+                shouldRender={spritesActive}
               />
             </div>
           );
@@ -478,7 +505,7 @@ export function BeanMotionSection() {
       </div>
 
       {/* Central Editorial Typography */}
-      <Container size="narrow" className="relative z-10 text-center">
+      <Container size="narrow" className="relative z-20 text-center">
         <p className="bean-fade type-eyebrow text-[#C9A477]">
           Two Hundred Beans Per Pour
         </p>

@@ -66,7 +66,7 @@ export function SocialLinksSection() {
       aria-labelledby="connect-heading"
       className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-28"
     >
-      <Container size="wide">
+      <Container size="wide" className="relative z-20">
         <div className="flex flex-col gap-6 pb-10 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="type-eyebrow text-[#C9A477]">Social Channels</p>

@@ -88,7 +88,7 @@ export function LocationSection() {
       aria-labelledby="location-heading"
       className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#24150F] py-28 sm:py-36"
     >
-      <Container size="wide">
+      <Container size="wide" className="relative z-20">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
           {/* Left: Location Address & Directions Action */}
           <div className="lg:col-span-5">

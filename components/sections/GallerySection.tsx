@@ -1,12 +1,20 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useGSAP } from '@gsap/react';
 import { GALLERY_FRAMES } from '@/config/brand';
 import { GALLERY_IMAGE_MAP } from '@/components/gallery/GalleryImages';
-import { GalleryLightbox } from '@/components/gallery/GalleryLightbox';
 import { Container } from '@/components/ui/Container';
+
+const DynamicGalleryLightbox = dynamic(
+  () =>
+    import('@/components/gallery/GalleryLightbox').then(
+      (mod) => mod.GalleryLightbox
+    ),
+  { ssr: false }
+);
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { SplitWords } from '@/components/ui/AnimatedText';
 import {
@@ -25,6 +33,7 @@ export function GallerySection() {
   const activeTriggerRef = useRef<HTMLElement | null>(null);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxMounted, setLightboxMounted] = useState(false);
 
   useGSAP(
     () => {
@@ -73,6 +82,7 @@ export function GallerySection() {
   const handleOpenLightbox = useCallback(
     (index: number, triggerEl: HTMLElement | null) => {
       activeTriggerRef.current = triggerEl;
+      setLightboxMounted(true);
       setLightboxIndex(index);
     },
     []
@@ -89,7 +99,7 @@ export function GallerySection() {
       aria-labelledby="gallery-heading"
       className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-32 lg:py-40"
     >
-      <Container size="wide">
+      <Container size="wide" className="relative z-20">
         <div className="grid grid-cols-1 gap-8 pb-10 lg:grid-cols-12 lg:items-end lg:pb-12">
           <div className="lg:col-span-7">
             <SectionHeading
@@ -182,13 +192,15 @@ export function GallerySection() {
         </div>
       </Container>
 
-      <GalleryLightbox
-        frames={GALLERY_FRAMES}
-        activeIndex={lightboxIndex}
-        onClose={handleCloseLightbox}
-        onChangeIndex={setLightboxIndex}
-        restoreFocusRef={activeTriggerRef}
-      />
+      {lightboxMounted && (
+        <DynamicGalleryLightbox
+          frames={GALLERY_FRAMES}
+          activeIndex={lightboxIndex}
+          onClose={handleCloseLightbox}
+          onChangeIndex={setLightboxIndex}
+          restoreFocusRef={activeTriggerRef}
+        />
+      )}
     </section>
   );
 }

@@ -23,7 +23,7 @@ export function Footer() {
       />
 
       <FooterReveal>
-        <Container size="wide" className="relative z-10">
+        <Container size="wide" className="relative z-20">
           <div className="grid grid-cols-1 gap-14 pb-16 lg:grid-cols-12 lg:gap-12 lg:pb-24">
             {/* Brand & Tagline */}
             <div className="footer-reveal-item lg:col-span-5">

@@ -186,7 +186,7 @@ export function ReservationSection() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(201,164,119,0.14),transparent_62%)]"
       />
 
-      <Container size="wide" className="relative z-10">
+      <Container size="wide" className="relative z-20">
         <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-12">
           {/* Left Column: Editorial Invitation & Sample Hours */}
           <div className="lg:col-span-5">
@@ -250,6 +250,9 @@ export function ReservationSection() {
               demonstration mode previews the request workflow without storing
               personal details.
             </p>
+
+            {/* Open visual breathing space for the calm 3D table cup & saucer */}
+            <div aria-hidden="true" className="hidden lg:block lg:h-36" />
           </div>
 
           {/* Right Column: Accessible Reservation Form */}

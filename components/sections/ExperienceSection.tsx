@@ -10,6 +10,7 @@ import finishedCupImg from '@/public/images/coffee/single-origin-espresso.jpg';
 import { EXPERIENCE_STAGES } from '@/config/brand';
 import { Container } from '@/components/ui/Container';
 import { SplitWords } from '@/components/ui/AnimatedText';
+import { useAnimationContext } from '@/components/animations/AnimationProvider';
 import {
   animateImageReveal,
   animateMaskedReveal,
@@ -35,8 +36,10 @@ const STAGE_MEDIA = [
 ] as const;
 
 export function ExperienceSection() {
+  const { sceneReady, sceneFallback } = useAnimationContext();
   const sectionRef = useRef<HTMLElement>(null);
   const pinnedContainerRef = useRef<HTMLDivElement>(null);
+  const showFallbackPhotos = !sceneReady || sceneFallback;
 
   useGSAP(
     () => {
@@ -209,7 +212,7 @@ export function ExperienceSection() {
           className="pin-ambient-glow pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_68%_50%,rgba(201,164,119,0.16),transparent_60%)] opacity-60"
         />
 
-        <Container size="wide" className="relative z-10">
+        <Container size="wide" className="relative z-20">
           <div className="grid grid-cols-12 items-center gap-12">
             {/* Left Narrative Rail */}
             <div className="col-span-5 flex flex-col justify-between">
@@ -282,56 +285,67 @@ export function ExperienceSection() {
               </div>
             </div>
 
-            {/* Right Layered Visual Stage */}
+            {/* Right Layered Brewing Stage (transparent to showcase live 3D Pour + Cup when WebGL active) */}
             <div className="col-span-7">
               <div
                 id="experience-stage-anchor"
                 data-cursor="image"
-                className="relative aspect-[16/11] w-full overflow-hidden bg-[#17100D] ring-1 ring-[#C9A477]/20"
+                className="relative aspect-[16/11] w-full overflow-hidden bg-transparent ring-1 ring-[#C9A477]/25"
               >
-                {/* Layer 1: Raw Bean */}
-                <div className="pin-stage-1-visual absolute inset-0">
-                  <Image
-                    src={STAGE_MEDIA[0].src}
-                    alt={STAGE_MEDIA[0].alt}
-                    fill
-                    loading="lazy"
-                    placeholder="blur"
-                    sizes="56vw"
-                    className="object-cover"
-                  />
+                {/* Static fallback photography when WebGL is inactive */}
+                <div
+                  className={`absolute inset-0 transition-opacity duration-700 ${
+                    showFallbackPhotos ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
+                  {/* Layer 1: Raw Bean */}
+                  <div className="pin-stage-1-visual absolute inset-0">
+                    <Image
+                      src={STAGE_MEDIA[0].src}
+                      alt={STAGE_MEDIA[0].alt}
+                      fill
+                      loading="lazy"
+                      placeholder="blur"
+                      sizes="56vw"
+                      className="object-cover"
+                    />
+                  </div>
+
+                  {/* Layer 2: Drum Roast */}
+                  <div className="pin-stage-2-visual absolute inset-0">
+                    <Image
+                      src={STAGE_MEDIA[1].src}
+                      alt={STAGE_MEDIA[1].alt}
+                      fill
+                      loading="lazy"
+                      placeholder="blur"
+                      sizes="56vw"
+                      className="object-cover"
+                    />
+                  </div>
+
+                  {/* Layer 3: Finished Cup */}
+                  <div className="pin-stage-3-visual absolute inset-0">
+                    <Image
+                      src={STAGE_MEDIA[2].src}
+                      alt={STAGE_MEDIA[2].alt}
+                      fill
+                      loading="lazy"
+                      placeholder="blur"
+                      sizes="56vw"
+                      className="object-cover object-center"
+                    />
+                  </div>
                 </div>
 
-                {/* Layer 2: Drum Roast */}
-                <div className="pin-stage-2-visual absolute inset-0">
-                  <Image
-                    src={STAGE_MEDIA[1].src}
-                    alt={STAGE_MEDIA[1].alt}
-                    fill
-                    loading="lazy"
-                    placeholder="blur"
-                    sizes="56vw"
-                    className="object-cover"
-                  />
-                </div>
-
-                {/* Layer 3: Finished Cup */}
-                <div className="pin-stage-3-visual absolute inset-0">
-                  <Image
-                    src={STAGE_MEDIA[2].src}
-                    alt={STAGE_MEDIA[2].alt}
-                    fill
-                    loading="lazy"
-                    placeholder="blur"
-                    sizes="56vw"
-                    className="object-cover object-center"
-                  />
-                </div>
-
+                {/* Minimal studio stage reticle over live 3D brew */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#17100D]/65 via-transparent to-transparent"
-                />
+                  className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-[#17100D]/75 via-[#17100D]/20 to-transparent px-6 py-4 text-[10px] tracking-[0.24em] text-[#D9C9B3] uppercase"
+                >
+                  <span>Live Extraction Sequence</span>
+                  <span className="text-[#C9A477]">Pour · Crema · Steam</span>
+                </div>
               </div>
             </div>
           </div>
@@ -339,7 +353,7 @@ export function ExperienceSection() {
       </div>
 
       {/* TABLET & MOBILE UNPINNED FLOW (< lg) */}
-      <div className="py-24 sm:py-32 lg:hidden">
+      <div className="relative z-20 py-24 sm:py-32 lg:hidden">
         <Container size="default">
           <div className="flex items-center gap-3.5 text-[#C9A477]">
             <span className="font-serif text-sm italic tracking-wider text-[#C9A477]/80">
@@ -357,6 +371,16 @@ export function ExperienceSection() {
               highlightClassName="italic text-[#C9A477]"
             />
           </p>
+
+          {!showFallbackPhotos && (
+            <div
+              aria-hidden="true"
+              className="mt-8 flex aspect-[4/3] w-full items-end justify-between border border-[#C9A477]/22 bg-transparent p-4 text-[9.5px] tracking-[0.22em] text-[#D9C9B3] uppercase"
+            >
+              <span>Live 3D Extraction</span>
+              <span className="text-[#C9A477]">Pour · Crema · Steam</span>
+            </div>
+          )}
 
           <div className="mt-12 flex flex-col gap-14">
             {EXPERIENCE_STAGES.map((stage, idx) => (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -15,7 +16,14 @@ import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { SplitWords } from '@/components/ui/AnimatedText';
 import { ProductCard } from '@/components/menu/ProductCard';
-import { ProductDetailModal } from '@/components/menu/ProductDetailModal';
+
+const DynamicProductDetailModal = dynamic(
+  () =>
+    import('@/components/menu/ProductDetailModal').then(
+      (mod) => mod.ProductDetailModal
+    ),
+  { ssr: false }
+);
 import {
   animateHorizontalRule,
   animateMaskedReveal,
@@ -34,6 +42,7 @@ export function CoffeeMenuSection() {
   const [selectedProduct, setSelectedProduct] = useState<CoffeeProduct | null>(
     null
   );
+  const [modalMounted, setModalMounted] = useState(false);
 
   const motionReduced = useReducedMotion();
 
@@ -97,6 +106,7 @@ export function CoffeeMenuSection() {
   const handleSelectProduct = useCallback(
     (product: CoffeeProduct, triggerEl: HTMLElement | null) => {
       triggerElRef.current = triggerEl;
+      setModalMounted(true);
       setSelectedProduct(product);
     },
     []
@@ -113,7 +123,7 @@ export function CoffeeMenuSection() {
       aria-labelledby="coffee-menu-heading"
       className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-32 lg:py-40"
     >
-      <Container size="wide">
+      <Container size="wide" className="relative z-20">
         {/* Editorial Menu Header */}
         <div className="grid grid-cols-1 gap-8 pb-10 lg:grid-cols-12 lg:items-end lg:pb-12">
           <div className="lg:col-span-7">
@@ -214,12 +224,14 @@ export function CoffeeMenuSection() {
         </motion.div>
       </Container>
 
-      {/* Accessible Product Detail Modal / Mobile Bottom Sheet */}
-      <ProductDetailModal
-        product={selectedProduct}
-        onClose={handleCloseModal}
-        restoreFocusRef={triggerElRef}
-      />
+      {/* Accessible Product Detail Modal / Mobile Bottom Sheet (lazy chunk) */}
+      {modalMounted && (
+        <DynamicProductDetailModal
+          product={selectedProduct}
+          onClose={handleCloseModal}
+          restoreFocusRef={triggerElRef}
+        />
+      )}
     </section>
   );
 }

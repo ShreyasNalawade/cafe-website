@@ -117,10 +117,10 @@ export function Preloader() {
             window.addEventListener('error', done, { once: true });
           });
 
-    // Hard cap at 550ms so no slow asset or network hiccup ever delays LCP visibility
-    const safetyTimer = window.setTimeout(finishPreloader, 550);
+    // Hard cap at 420ms so no slow asset or network hiccup ever delays LCP visibility
+    const safetyTimer = window.setTimeout(finishPreloader, 420);
     const minVisibleTimer = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 180);
+      window.setTimeout(resolve, 120);
     });
 
     Promise.all([waitForFonts, waitForDocument, minVisibleTimer])

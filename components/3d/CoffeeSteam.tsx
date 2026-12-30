@@ -3,15 +3,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import {
-  getHeroCupTransform,
-  type HeroScrollState,
-  type PointerTargetState,
-  type ViewportProfile,
+import { computeCupChoreography } from './choreography';
+import type {
+  CoffeeWorldProgress,
+  PointerTargetState,
+  ViewportProfile,
 } from './types';
 
-interface SteamEffectProps {
-  scrollStateRef: React.RefObject<HeroScrollState>;
+interface CoffeeSteamProps {
+  worldProgressRef: React.RefObject<CoffeeWorldProgress>;
   pointerRef: React.RefObject<PointerTargetState>;
   profile: ViewportProfile;
   reducedMotion: boolean;
@@ -29,7 +29,6 @@ const STEAM_VERTEX_SHADER = /* glsl */ `
     vUv = uv;
     vec3 pos = position;
 
-    // Gradual height factor so steam originates tight above crema and billows gently upward
     float heightFactor = smoothstep(0.0, 1.0, uv.y);
     float sway = sin(uv.y * 4.2 - uTime * 0.85 + uPhase) * 0.065 * heightFactor;
     float crossSway = cos(uv.y * 3.1 - uTime * 0.65 + uPhase * 1.3) * 0.045 * heightFactor;
@@ -79,17 +78,13 @@ const STEAM_FRAGMENT_SHADER = /* glsl */ `
 
   void main() {
     float centeredX = vUv.x - 0.5;
-
-    // Gentle widening plume as steam rises
     float plumeSpread = mix(0.24, 0.44, vUv.y);
     float normX = centeredX / plumeSpread;
     float radialMask = exp(-(normX * normX) * 2.2);
 
-    // Smooth entry just above liquid surface and clean dissipation at top
     float verticalFade =
       smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.45, 1.0, vUv.y));
 
-    // Rising organic curl noise
     vec2 flowUv = vec2(
       vUv.x * 2.6 + sin(vUv.y * 3.5 - uTime * 0.35 + uPhase) * 0.22,
       vUv.y * 2.8 - uTime * 0.22 + uPhase
@@ -107,49 +102,42 @@ const STEAM_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-interface SteamRibbonConfig {
-  rotationY: number;
-  position: [number, number, number];
-  scale: [number, number, number];
-  phase: number;
-  opacity: number;
-}
-
-const RIBBON_CONFIGS: readonly SteamRibbonConfig[] = [
+const RIBBON_CONFIGS = [
   {
     rotationY: 0.15,
-    position: [0.0, 1.12, 0.0],
-    scale: [0.88, 1.65, 1],
+    position: [0.0, 1.12, 0.0] as [number, number, number],
+    scale: [0.88, 1.65, 1] as [number, number, number],
     phase: 0.0,
     opacity: 0.15,
   },
   {
     rotationY: Math.PI / 3 + 0.1,
-    position: [0.03, 1.18, -0.02],
-    scale: [0.82, 1.78, 1],
+    position: [0.03, 1.18, -0.02] as [number, number, number],
+    scale: [0.82, 1.78, 1] as [number, number, number],
     phase: 2.1,
     opacity: 0.12,
   },
   {
     rotationY: -Math.PI / 3 - 0.1,
-    position: [-0.03, 1.15, 0.03],
-    scale: [0.76, 1.55, 1],
+    position: [-0.03, 1.15, 0.03] as [number, number, number],
+    scale: [0.76, 1.55, 1] as [number, number, number],
     phase: 4.3,
     opacity: 0.11,
   },
 ] as const;
 
-export function SteamEffect({
-  scrollStateRef,
+export function CoffeeSteam({
+  worldProgressRef,
   pointerRef,
   profile,
   reducedMotion,
-}: SteamEffectProps) {
+}: CoffeeSteamProps) {
   const rootRef = useRef<THREE.Group>(null);
-  const activeRibbons = profile === 'mobile' ? RIBBON_CONFIGS.slice(0, 2) : RIBBON_CONFIGS;
+  const activeRibbons =
+    profile === 'mobile' ? RIBBON_CONFIGS.slice(0, 1) : RIBBON_CONFIGS;
 
   const { geometry, materials } = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(1, 1, 8, 22);
+    const geo = new THREE.PlaneGeometry(1, 1, 8, 18);
 
     const mats = RIBBON_CONFIGS.map(
       (cfg) =>
@@ -161,7 +149,7 @@ export function SteamEffect({
           side: THREE.DoubleSide,
           uniforms: {
             uTime: { value: 0 },
-            uOpacity: { value: reducedMotion ? cfg.opacity * 0.55 : cfg.opacity },
+            uOpacity: { value: reducedMotion ? cfg.opacity * 0.5 : cfg.opacity },
             uPhase: { value: cfg.phase },
             uBendX: { value: 0 },
             uBendZ: { value: 0 },
@@ -186,44 +174,48 @@ export function SteamEffect({
     const root = rootRef.current;
     if (!root) return;
 
-    const scrollProgress = scrollStateRef.current?.progress ?? 0;
+    const p = worldProgressRef.current;
     const pointer = pointerRef.current;
     const isDesktop = profile === 'desktop';
 
-    const {
-      x: targetX,
-      y: baseTargetY,
-      scale: targetScale,
-    } = getHeroCupTransform(profile, scrollProgress, reducedMotion);
+    const target = computeCupChoreography(p, profile, reducedMotion);
 
-    const idleFloatY = reducedMotion
-      ? 0
-      : Math.sin(state.clock.elapsedTime * 0.9) * 0.048;
-    const targetY = baseTargetY + idleFloatY;
+    root.visible = target.visible && target.steamIntensity > 0.02;
+    if (!root.visible) return;
 
-    const dampFactor = reducedMotion ? 10 : 4.2;
+    const idleFloatY =
+      reducedMotion || target.saucerMix > 0.3
+        ? 0
+        : Math.sin(state.clock.elapsedTime * 0.9) * 0.042;
+
+    const dampFactor = reducedMotion ? 12 : 4.8;
     root.position.x = THREE.MathUtils.damp(
       root.position.x,
-      targetX,
+      target.x,
       dampFactor,
       delta
     );
     root.position.y = THREE.MathUtils.damp(
       root.position.y,
-      targetY,
+      target.y + idleFloatY,
       dampFactor,
       delta
     );
+    root.position.z = THREE.MathUtils.damp(
+      root.position.z,
+      target.z,
+      dampFactor,
+      delta
+    );
+
     const nextScale = THREE.MathUtils.damp(
       root.scale.x,
-      targetScale,
+      target.scale,
       dampFactor,
       delta
     );
     root.scale.setScalar(nextScale);
 
-    // Fade steam gently as hero scrolls out
-    const scrollOpacityFade = Math.max(0, 1 - scrollProgress * 1.15);
     const bendX =
       isDesktop && !reducedMotion && pointer ? -pointer.x * 0.85 : 0;
     const bendZ =
@@ -245,18 +237,13 @@ export function SteamEffect({
         delta
       );
       mat.uniforms.uOpacity.value =
-        (reducedMotion ? baseOpacity * 0.55 : baseOpacity) * scrollOpacityFade;
+        (reducedMotion ? baseOpacity * 0.5 : baseOpacity) *
+        target.steamIntensity;
     });
   });
 
-  const initialTransform = getHeroCupTransform(profile, 0, reducedMotion);
-
   return (
-    <group
-      ref={rootRef}
-      position={[initialTransform.x, initialTransform.y, 0]}
-      scale={initialTransform.scale}
-    >
+    <group ref={rootRef} position={[1.02, -0.1, 0]} scale={1.06}>
       {activeRibbons.map((cfg, idx) => (
         <mesh
           key={cfg.phase}

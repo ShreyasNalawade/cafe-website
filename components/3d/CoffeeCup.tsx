@@ -3,30 +3,35 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import {
-  getHeroCupTransform,
-  type HeroScrollState,
-  type PointerTargetState,
-  type ViewportProfile,
+import { computeCupChoreography } from './choreography';
+import type {
+  CoffeeWorldProgress,
+  PointerTargetState,
+  ViewportProfile,
 } from './types';
 
 interface CoffeeCupProps {
-  scrollStateRef: React.RefObject<HeroScrollState>;
+  worldProgressRef: React.RefObject<CoffeeWorldProgress>;
   pointerRef: React.RefObject<PointerTargetState>;
   profile: ViewportProfile;
   reducedMotion: boolean;
 }
 
-/**
- * Generates subtle artisanal stoneware glaze color, roughness, and bump textures.
- */
-function createCeramicTextures(size: number): {
+interface TextureSet {
   map: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
-} {
-  const isCompact = size <= 256;
+}
 
+// Module-level cache prevents regenerating identical PBR textures across viewport/mount cycles
+const CERAMIC_CACHE = new Map<number, TextureSet>();
+const ESPRESSO_CACHE = new Map<number, TextureSet>();
+
+function getCeramicTextures(size: number): TextureSet {
+  const existing = CERAMIC_CACHE.get(size);
+  if (existing) return existing;
+
+  const isCompact = size <= 256;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
   colorCanvas.height = size;
@@ -43,27 +48,24 @@ function createCeramicTextures(size: number): {
   const bCtx = bumpCanvas.getContext('2d');
 
   if (cCtx && rCtx && bCtx) {
-    // Base dark charcoal-espresso stoneware tone
     const baseGrad = cCtx.createLinearGradient(0, 0, 0, size);
-    baseGrad.addColorStop(0, '#2a201b');
+    baseGrad.addColorStop(0, '#2c211c');
     baseGrad.addColorStop(0.22, '#231915');
     baseGrad.addColorStop(0.85, '#1d1411');
     baseGrad.addColorStop(1, '#261b16');
     cCtx.fillStyle = baseGrad;
     cCtx.fillRect(0, 0, size, size);
 
-    // Base roughness (semi-matte ceramic ~ 115/255) & neutral bump
-    rCtx.fillStyle = 'rgb(122, 122, 122)';
+    rCtx.fillStyle = 'rgb(118, 118, 118)';
     rCtx.fillRect(0, 0, size, size);
 
     bCtx.fillStyle = 'rgb(128, 128, 128)';
     bCtx.fillRect(0, 0, size, size);
 
-    // Subtle wheel-thrown horizontal ribs
     for (let y = 0; y < size; y += 2) {
       const wave = Math.sin(y * 0.28) * 6 + Math.cos(y * 0.09) * 4;
       const shade = Math.max(0, Math.min(255, Math.round(128 + wave)));
-      bCtx.fillStyle = `rgba(${shade}, ${shade}, ${shade}, 0.28)`;
+      bCtx.fillStyle = `rgba(${shade}, ${shade}, ${shade}, 0.26)`;
       bCtx.fillRect(0, y, size, 2);
 
       const alpha = Math.abs(wave) * 0.008;
@@ -72,14 +74,13 @@ function createCeramicTextures(size: number): {
       cCtx.fillRect(0, y, size, 2);
     }
 
-    // Deterministic mineral stoneware flecks (no Math.random() for repeatable builds)
     let seed = 1337;
     const nextRand = () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
 
-    const fleckCount = isCompact ? 950 : 2400;
+    const fleckCount = isCompact ? 800 : 1800;
     for (let i = 0; i < fleckCount; i++) {
       const x = nextRand() * size;
       const y = nextRand() * size;
@@ -89,21 +90,15 @@ function createCeramicTextures(size: number): {
       cCtx.fillStyle = isWarm
         ? `rgba(184, 140, 102, ${0.06 + nextRand() * 0.09})`
         : `rgba(10, 7, 5, ${0.14 + nextRand() * 0.16})`;
-      cCtx.beginPath();
-      cCtx.arc(x, y, r, 0, Math.PI * 2);
-      cCtx.fill();
+      cCtx.fillRect(x, y, r * 1.6, r * 1.6);
 
-      const roughVal = isWarm ? 92 : 165;
-      rCtx.fillStyle = `rgba(${roughVal}, ${roughVal}, ${roughVal}, 0.22)`;
-      rCtx.beginPath();
-      rCtx.arc(x, y, r * 1.2, 0, Math.PI * 2);
-      rCtx.fill();
+      const rv = isWarm ? 92 : 165;
+      rCtx.fillStyle = `rgba(${rv}, ${rv}, ${rv}, 0.22)`;
+      rCtx.fillRect(x, y, r * 1.8, r * 1.8);
 
-      const bumpVal = isWarm ? 156 : 102;
-      bCtx.fillStyle = `rgba(${bumpVal}, ${bumpVal}, ${bumpVal}, 0.25)`;
-      bCtx.beginPath();
-      bCtx.arc(x, y, r, 0, Math.PI * 2);
-      bCtx.fill();
+      const bv = isWarm ? 156 : 102;
+      bCtx.fillStyle = `rgba(${bv}, ${bv}, ${bv}, 0.25)`;
+      bCtx.fillRect(x, y, r * 1.5, r * 1.5);
     }
   }
 
@@ -121,17 +116,15 @@ function createCeramicTextures(size: number): {
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.ClampToEdgeWrapping;
 
-  return { map, roughnessMap, bumpMap };
+  const set = { map, roughnessMap, bumpMap };
+  CERAMIC_CACHE.set(size, set);
+  return set;
 }
 
-/**
- * Generates an organic tiger-striped espresso crema surface texture + micro-foam bump.
- */
-function createEspressoTextures(size: number): {
-  map: THREE.CanvasTexture;
-  roughnessMap: THREE.CanvasTexture;
-  bumpMap: THREE.CanvasTexture;
-} {
+function getEspressoTextures(size: number): TextureSet {
+  const existing = ESPRESSO_CACHE.get(size);
+  if (existing) return existing;
+
   const half = size / 2;
   const isCompact = size <= 256;
 
@@ -151,7 +144,6 @@ function createEspressoTextures(size: number): {
   const bCtx = bumpCanvas.getContext('2d');
 
   if (cCtx && rCtx && bCtx) {
-    // Rich dark espresso liquid core transitioning to warm hazelnut crema rim
     const radial = cCtx.createRadialGradient(
       half * 0.94,
       half * 0.92,
@@ -170,21 +162,19 @@ function createEspressoTextures(size: number): {
     cCtx.fillStyle = radial;
     cCtx.fillRect(0, 0, size, size);
 
-    rCtx.fillStyle = 'rgb(64, 64, 64)';
+    rCtx.fillStyle = 'rgb(62, 62, 62)';
     rCtx.fillRect(0, 0, size, size);
 
     bCtx.fillStyle = 'rgb(128, 128, 128)';
     bCtx.fillRect(0, 0, size, size);
 
-    // Deterministic tiger-stripe marbling & fine crema micro-bubbles
     let seed = 4242;
     const nextRand = () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
 
-    // Subtle organic crema swirl arcs
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < (isCompact ? 24 : 38); i++) {
       const angle = nextRand() * Math.PI * 2;
       const dist = size * (0.08 + nextRand() * 0.34);
       const cx = half + Math.cos(angle) * dist;
@@ -204,34 +194,27 @@ function createEspressoTextures(size: number): {
       cCtx.fill();
     }
 
-    // Fine micro-foam bubbles concentrated near mid-outer crema band
-    const bubbleCount = isCompact ? 640 : 1600;
+    const bubbleCount = isCompact ? 550 : 1200;
     for (let i = 0; i < bubbleCount; i++) {
       const a = nextRand() * Math.PI * 2;
       const rDist = Math.pow(nextRand(), 0.72) * half * 0.96;
       const bx = half + Math.cos(a) * rDist;
       const by = half + Math.sin(a) * rDist;
-      const br = 0.4 + nextRand() * 1.15;
+      const br = 0.5 + nextRand() * 1.1;
       const bright = nextRand() > 0.45;
 
       cCtx.fillStyle = bright
         ? `rgba(216, 178, 134, ${0.09 + nextRand() * 0.15})`
         : `rgba(26, 12, 7, ${0.15 + nextRand() * 0.2})`;
-      cCtx.beginPath();
-      cCtx.arc(bx, by, br, 0, Math.PI * 2);
-      cCtx.fill();
+      cCtx.fillRect(bx, by, br * 1.5, br * 1.5);
 
       const rv = bright ? 120 : 48;
-      rCtx.fillStyle = `rgba(${rv}, ${rv}, ${rv}, 0.28)`;
-      rCtx.beginPath();
-      rCtx.arc(bx, by, br, 0, Math.PI * 2);
-      rCtx.fill();
+      rCtx.fillStyle = `rgba(${rv}, ${rv}, ${rv}, 0.26)`;
+      rCtx.fillRect(bx, by, br * 1.5, br * 1.5);
 
       const bv = bright ? 152 : 110;
-      bCtx.fillStyle = `rgba(${bv}, ${bv}, ${bv}, 0.28)`;
-      bCtx.beginPath();
-      bCtx.arc(bx, by, br, 0, Math.PI * 2);
-      bCtx.fill();
+      bCtx.fillStyle = `rgba(${bv}, ${bv}, ${bv}, 0.26)`;
+      bCtx.fillRect(bx, by, br * 1.5, br * 1.5);
     }
   }
 
@@ -242,11 +225,13 @@ function createEspressoTextures(size: number): {
   const roughnessMap = new THREE.CanvasTexture(roughCanvas);
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
 
-  return { map, roughnessMap, bumpMap };
+  const set = { map, roughnessMap, bumpMap };
+  ESPRESSO_CACHE.set(size, set);
+  return set;
 }
 
 export function CoffeeCup({
-  scrollStateRef,
+  worldProgressRef,
   pointerRef,
   profile,
   reducedMotion,
@@ -254,23 +239,25 @@ export function CoffeeCup({
   const rootRef = useRef<THREE.Group>(null);
   const floatGroupRef = useRef<THREE.Group>(null);
   const cremaRef = useRef<THREE.Mesh>(null);
+  const saucerRef = useRef<THREE.Group>(null);
+  const introProgressRef = useRef(0);
 
   const {
     cupGeometry,
     handleGeometry,
     espressoGeometry,
+    saucerGeometry,
+    coasterRingGeometry,
     ceramicMaterial,
     espressoMaterial,
-    ceramicTextures,
-    espressoTextures,
+    saucerMaterial,
+    brassAccentMaterial,
   } = useMemo(() => {
     const isMobile = profile === 'mobile';
-    const radialSegments = isMobile ? 48 : 88;
-    const splinePoints = isMobile ? 56 : 84;
+    const radialSegments = isMobile ? 48 : 84;
+    const splinePoints = isMobile ? 54 : 80;
     const textureSize = isMobile ? 256 : 512;
 
-    // Sculpted artisanal demitasse ceramic profile:
-    // Ordered bottom-center -> outer foot -> outer belly -> rolled rim -> inner wall -> inner floor center
     const profileControlPoints = [
       new THREE.Vector2(0.0, -0.5),
       new THREE.Vector2(0.24, -0.5),
@@ -300,7 +287,6 @@ export function CoffeeCup({
     const cupGeo = new THREE.LatheGeometry(sampledProfile, radialSegments);
     cupGeo.computeVertexNormals();
 
-    // Sculpted ergonomic ceramic ear handle embedded cleanly within wall thickness
     const handleCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.648, 0.34, 0),
       new THREE.Vector3(0.74, 0.37, 0),
@@ -314,74 +300,107 @@ export function CoffeeCup({
 
     const handleGeo = new THREE.TubeGeometry(
       handleCurve,
-      profile === 'mobile' ? 40 : 60,
+      isMobile ? 36 : 56,
       0.052,
-      profile === 'mobile' ? 14 : 20,
+      isMobile ? 12 : 18,
       false
     );
     handleGeo.computeVertexNormals();
 
-    // Espresso surface with natural meniscus curvature meeting inner ceramic wall (y ~ 0.34 -> r ~ 0.583)
+    // Espresso liquid surface centered cleanly at y=0 in local mesh space so Y offset controls fill depth
     const liquidPoints = [
-      new THREE.Vector2(0.0, 0.338),
-      new THREE.Vector2(0.18, 0.339),
-      new THREE.Vector2(0.38, 0.338),
-      new THREE.Vector2(0.52, 0.341),
-      new THREE.Vector2(0.568, 0.347),
-      new THREE.Vector2(0.584, 0.357),
+      new THREE.Vector2(0.0, -0.008),
+      new THREE.Vector2(0.18, -0.007),
+      new THREE.Vector2(0.38, -0.007),
+      new THREE.Vector2(0.52, -0.003),
+      new THREE.Vector2(0.568, 0.004),
+      new THREE.Vector2(0.584, 0.014),
     ];
     const liquidGeo = new THREE.LatheGeometry(liquidPoints, radialSegments);
     liquidGeo.computeVertexNormals();
 
-    // Override liquid UVs to planar top-down radial mapping for crema texture
     const posAttr = liquidGeo.attributes.position;
     const uvAttr = liquidGeo.attributes.uv;
     for (let i = 0; i < posAttr.count; i++) {
       const px = posAttr.getX(i);
       const pz = posAttr.getZ(i);
-      const u = px / (0.584 * 2) + 0.5;
-      const v = pz / (0.584 * 2) + 0.5;
-      uvAttr.setXY(i, u, v);
+      uvAttr.setXY(i, px / (0.584 * 2) + 0.5, pz / (0.584 * 2) + 0.5);
     }
     uvAttr.needsUpdate = true;
 
-    const cTextures = createCeramicTextures(textureSize);
-    const eTextures = createEspressoTextures(textureSize);
+    // Chamfered ceramic saucer plate for calm Reservation resting moment
+    const saucerProfile = [
+      new THREE.Vector2(0.0, -0.06),
+      new THREE.Vector2(0.42, -0.06),
+      new THREE.Vector2(0.95, -0.025),
+      new THREE.Vector2(1.06, 0.045),
+      new THREE.Vector2(1.04, 0.065),
+      new THREE.Vector2(0.92, 0.02),
+      new THREE.Vector2(0.36, -0.005),
+      new THREE.Vector2(0.0, -0.008),
+    ];
+    const saucerGeo = new THREE.LatheGeometry(saucerProfile, isMobile ? 40 : 64);
+    saucerGeo.computeVertexNormals();
+
+    const ringGeo = new THREE.TorusGeometry(0.96, 0.012, 8, isMobile ? 36 : 56);
+    ringGeo.rotateX(Math.PI / 2);
+
+    const cTex = getCeramicTextures(textureSize);
+    const eTex = getEspressoTextures(textureSize);
 
     const cMaterial = new THREE.MeshPhysicalMaterial({
-      map: cTextures.map,
-      roughnessMap: cTextures.roughnessMap,
-      bumpMap: cTextures.bumpMap,
+      map: cTex.map,
+      roughnessMap: cTex.roughnessMap,
+      bumpMap: cTex.bumpMap,
       bumpScale: 0.0032,
       roughness: 0.44,
       metalness: 0.05,
       clearcoat: 0.52,
       clearcoatRoughness: 0.32,
       ior: 1.52,
-      envMapIntensity: 1.15,
+      envMapIntensity: 1.18,
     });
 
     const eMaterial = new THREE.MeshPhysicalMaterial({
-      map: eTextures.map,
-      roughnessMap: eTextures.roughnessMap,
-      bumpMap: eTextures.bumpMap,
+      map: eTex.map,
+      roughnessMap: eTex.roughnessMap,
+      bumpMap: eTex.bumpMap,
       bumpScale: 0.0018,
       roughness: 0.24,
       metalness: 0.04,
       clearcoat: 0.72,
       clearcoatRoughness: 0.18,
       ior: 1.38,
-      envMapIntensity: 1.1,
+      envMapIntensity: 1.12,
+    });
+
+    const sMaterial = new THREE.MeshPhysicalMaterial({
+      map: cTex.map,
+      roughnessMap: cTex.roughnessMap,
+      roughness: 0.5,
+      metalness: 0.04,
+      clearcoat: 0.4,
+      clearcoatRoughness: 0.36,
+      envMapIntensity: 1.0,
+    });
+
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: '#c9a477',
+      metalness: 0.86,
+      roughness: 0.26,
+      envMapIntensity: 1.2,
     });
 
     return {
       cupGeometry: cupGeo,
       handleGeometry: handleGeo,
       espressoGeometry: liquidGeo,
+      saucerGeometry: saucerGeo,
+      coasterRingGeometry: ringGeo,
       ceramicMaterial: cMaterial,
       espressoMaterial: eMaterial,
-      ceramicTextures: cTextures,
-      espressoTextures: eTextures,
+      saucerMaterial: sMaterial,
+      brassAccentMaterial: brassMat,
     };
   }, [profile]);
 
@@ -390,23 +409,23 @@ export function CoffeeCup({
       cupGeometry.dispose();
       handleGeometry.dispose();
       espressoGeometry.dispose();
+      saucerGeometry.dispose();
+      coasterRingGeometry.dispose();
       ceramicMaterial.dispose();
       espressoMaterial.dispose();
-      ceramicTextures.map.dispose();
-      ceramicTextures.roughnessMap.dispose();
-      ceramicTextures.bumpMap.dispose();
-      espressoTextures.map.dispose();
-      espressoTextures.roughnessMap.dispose();
-      espressoTextures.bumpMap.dispose();
+      saucerMaterial.dispose();
+      brassAccentMaterial.dispose();
     };
   }, [
-    cupGeometry,
-    handleGeometry,
-    espressoGeometry,
+    brassAccentMaterial,
     ceramicMaterial,
+    coasterRingGeometry,
+    cupGeometry,
+    espressoGeometry,
     espressoMaterial,
-    ceramicTextures,
-    espressoTextures,
+    handleGeometry,
+    saucerGeometry,
+    saucerMaterial,
   ]);
 
   useFrame((state, rawDelta) => {
@@ -415,47 +434,65 @@ export function CoffeeCup({
     const floatGroup = floatGroupRef.current;
     if (!root || !floatGroup) return;
 
-    const scrollProgress = scrollStateRef.current?.progress ?? 0;
+    const p = worldProgressRef.current;
     const pointer = pointerRef.current;
     const isDesktop = profile === 'desktop';
 
-    const {
-      x: targetX,
-      y: targetY,
-      scale: targetScale,
-    } = getHeroCupTransform(profile, scrollProgress, reducedMotion);
+    const target = computeCupChoreography(p, profile, reducedMotion);
+
+    // Smooth initial entrance sweep on mount
+    if (!reducedMotion && introProgressRef.current < 1) {
+      introProgressRef.current = Math.min(1, introProgressRef.current + delta * 1.1);
+    } else if (reducedMotion) {
+      introProgressRef.current = 1;
+    }
+    const introEase =
+      1 - Math.pow(1 - introProgressRef.current, 3);
+
+    root.visible = target.visible;
+    if (!target.visible) return;
 
     const pointerRotY =
-      isDesktop && !reducedMotion && pointer ? pointer.x * 0.24 : 0;
+      isDesktop && !reducedMotion && pointer ? pointer.x * 0.22 : 0;
     const pointerRotX =
-      isDesktop && !reducedMotion && pointer ? -pointer.y * 0.14 : 0;
+      isDesktop && !reducedMotion && pointer ? -pointer.y * 0.13 : 0;
 
-    const t = state.clock.elapsedTime;
-    const idleFloatY = reducedMotion ? 0 : Math.sin(t * 0.9) * 0.048;
-    const idleRotY = reducedMotion ? 0 : Math.sin(t * 0.34) * 0.16;
-    const idleRollZ = reducedMotion ? 0 : Math.cos(t * 0.45) * 0.032;
+    const t = reducedMotion ? 0 : state.clock.elapsedTime;
+    const idleFloatY =
+      reducedMotion || target.saucerMix > 0.3
+        ? 0
+        : Math.sin(t * 0.9) * 0.042;
+    const idleRotY = reducedMotion ? 0 : Math.sin(t * 0.34) * 0.14;
+    const idleRollZ =
+      reducedMotion || target.saucerMix > 0.3
+        ? 0
+        : Math.cos(t * 0.45) * 0.028;
 
-    const scrollRotY = scrollProgress * (reducedMotion ? 0.35 : 1.15);
-    const scrollRotX = scrollProgress * (reducedMotion ? 0.1 : 0.28);
-
-    const dampFactor = reducedMotion ? 10 : 4.2;
+    const dampFactor = reducedMotion ? 12 : 4.8;
 
     root.position.x = THREE.MathUtils.damp(
       root.position.x,
-      targetX,
+      target.x,
       dampFactor,
       delta
     );
     root.position.y = THREE.MathUtils.damp(
       root.position.y,
-      targetY,
+      target.y,
+      dampFactor,
+      delta
+    );
+    root.position.z = THREE.MathUtils.damp(
+      root.position.z,
+      target.z,
       dampFactor,
       delta
     );
 
+    const desiredScale = target.scale * (0.85 + 0.15 * introEase);
     const nextScale = THREE.MathUtils.damp(
       root.scale.x,
-      targetScale,
+      desiredScale,
       dampFactor,
       delta
     );
@@ -464,60 +501,86 @@ export function CoffeeCup({
     floatGroup.position.y = THREE.MathUtils.damp(
       floatGroup.position.y,
       idleFloatY,
-      3.5,
+      3.8,
       delta
     );
 
     floatGroup.rotation.y = THREE.MathUtils.damp(
       floatGroup.rotation.y,
-      -0.46 + idleRotY + pointerRotY + scrollRotY,
-      3.8,
+      target.rotY - (1 - introEase) * 0.55 + idleRotY + pointerRotY,
+      4.2,
       delta
     );
     floatGroup.rotation.x = THREE.MathUtils.damp(
       floatGroup.rotation.x,
-      0.24 + pointerRotX + scrollRotX,
-      3.8,
+      target.rotX + pointerRotX,
+      4.2,
       delta
     );
     floatGroup.rotation.z = THREE.MathUtils.damp(
       floatGroup.rotation.z,
-      -0.05 + idleRollZ,
-      3.8,
+      target.rotZ + idleRollZ,
+      4.2,
       delta
     );
 
-    // Subtle living swirl on espresso crema surface
-    if (cremaRef.current && !reducedMotion) {
-      cremaRef.current.rotation.y += delta * 0.025;
+    // Update dynamic espresso fill level inside interior wall (from floor -0.37 to meniscus +0.346)
+    if (cremaRef.current) {
+      const targetCremaY = THREE.MathUtils.lerp(-0.37, 0.346, target.fillLevel);
+      const targetCremaScale = THREE.MathUtils.lerp(0.56, 1.0, target.fillLevel);
+      cremaRef.current.position.y = THREE.MathUtils.damp(
+        cremaRef.current.position.y,
+        targetCremaY,
+        6.0,
+        delta
+      );
+      cremaRef.current.scale.set(
+        targetCremaScale,
+        1,
+        targetCremaScale
+      );
+      if (!reducedMotion) {
+        cremaRef.current.rotation.y += delta * 0.025;
+      }
+    }
+
+    // Table saucer coaster appears calmly during Reservation section
+    if (saucerRef.current) {
+      saucerRef.current.visible = target.saucerMix > 0.02;
+      const saucerScale = THREE.MathUtils.damp(
+        saucerRef.current.scale.x,
+        target.saucerMix,
+        5.0,
+        delta
+      );
+      saucerRef.current.scale.setScalar(saucerScale);
     }
   });
 
-  const initialTransform = getHeroCupTransform(profile, 0, reducedMotion);
-
   return (
-    <group
-      ref={rootRef}
-      position={[initialTransform.x, initialTransform.y, 0]}
-      scale={initialTransform.scale}
-    >
+    <group ref={rootRef} position={[1.02, -0.1, 0]} scale={0.9}>
       <group ref={floatGroupRef} rotation={[0.24, -0.46, -0.05]}>
-        {/* Sculpted Ceramic Cup Body */}
         <mesh geometry={cupGeometry} material={ceramicMaterial} />
-
-        {/* Ergonomic Oval Ceramic Handle */}
         <mesh
           geometry={handleGeometry}
           material={ceramicMaterial}
           scale={[1, 1, 0.74]}
         />
-
-        {/* Rich Espresso & Tiger Crema Meniscus */}
         <mesh
           ref={cremaRef}
+          position={[0, 0.346, 0]}
           geometry={espressoGeometry}
           material={espressoMaterial}
         />
+
+        <group ref={saucerRef} position={[0, -0.53, 0]} visible={false} scale={0.01}>
+          <mesh geometry={saucerGeometry} material={saucerMaterial} />
+          <mesh
+            position={[0, 0.025, 0]}
+            geometry={coasterRingGeometry}
+            material={brassAccentMaterial}
+          />
+        </group>
       </group>
     </group>
   );

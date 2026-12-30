@@ -1,17 +1,17 @@
 import type { StaticImageData } from 'next/image';
 import type { MenuImageKey } from '@/config/menu';
-import noireEspressoImg from '@/public/images/menu/noire-espresso.jpg';
-import velvetLatteImg from '@/public/images/menu/velvet-latte.jpg';
+import singleOriginEspressoImg from '@/public/images/coffee/single-origin-espresso.jpg';
+import velvetCortadoImg from '@/public/images/coffee/velvet-cortado.jpg';
+import coldBrewReserveImg from '@/public/images/coffee/cold-brew-reserve.jpg';
 import ethiopianSunriseImg from '@/public/images/menu/ethiopian-sunrise.jpg';
 import colombianReserveImg from '@/public/images/menu/colombian-reserve.jpg';
-import midnightColdBrewImg from '@/public/images/menu/midnight-cold-brew.jpg';
 import noireSignatureImg from '@/public/images/menu/noire-signature.jpg';
 
 export const MENU_IMAGE_MAP: Record<MenuImageKey, StaticImageData> = {
-  'noire-espresso': noireEspressoImg,
-  'velvet-latte': velvetLatteImg,
+  'noire-espresso': singleOriginEspressoImg,
+  'velvet-latte': velvetCortadoImg,
   'ethiopian-sunrise': ethiopianSunriseImg,
   'colombian-reserve': colombianReserveImg,
-  'midnight-cold-brew': midnightColdBrewImg,
+  'midnight-cold-brew': coldBrewReserveImg,
   'noire-signature': noireSignatureImg,
 };

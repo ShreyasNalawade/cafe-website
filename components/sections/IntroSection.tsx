@@ -147,7 +147,7 @@ export function IntroSection() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_35%_45%,rgba(23,16,13,0.78),#17100D_74%)]" />
       </div>
 
-      <Container size="wide" className="relative z-10">
+      <Container size="wide" className="relative z-20">
         <div className="grid grid-cols-1 items-center gap-16 lg:grid-cols-12 lg:gap-12">
           {/* Left Column: Masked Editorial Statement */}
           <div className="lg:col-span-7">

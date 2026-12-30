@@ -1,11 +1,11 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CoffeeCup } from './CoffeeCup';
 import { CoffeeBeans } from './CoffeeBeans';
-import { SteamEffect } from './SteamEffect';
+import { CoffeeSteam } from './CoffeeSteam';
 import { CoffeeLighting } from './CoffeeLighting';
 import { CoffeeEnvironment } from './CoffeeEnvironment';
 import { CoffeeCamera } from './CoffeeCamera';
@@ -14,27 +14,46 @@ import {
   isWebGLAvailable,
 } from './HeroCanvasErrorBoundary';
 import {
+  isLowPowerDevice,
   resolveViewportProfile,
-  type HeroScrollState,
+  type CoffeeWorldProgress,
   type PointerTargetState,
   type ViewportProfile,
+  type WorldUnlockState,
 } from './types';
 
+// Secondary 3D assemblies dynamically split and fetched only when approaching their sections
+const LazyCoffeeCherries = lazy(() =>
+  import('./CoffeeCherries').then((mod) => ({ default: mod.CoffeeCherries }))
+);
+const LazyCoffeeGrinder = lazy(() =>
+  import('./CoffeeGrinder').then((mod) => ({ default: mod.CoffeeGrinder }))
+);
+const LazyEspressoMachine = lazy(() =>
+  import('./EspressoMachine').then((mod) => ({ default: mod.EspressoMachine }))
+);
+const LazyCoffeePour = lazy(() =>
+  import('./CoffeePour').then((mod) => ({ default: mod.CoffeePour }))
+);
+
 interface CoffeeSceneProps {
-  scrollStateRef: React.RefObject<HeroScrollState>;
-  active?: boolean;
+  worldProgressRef: React.RefObject<CoffeeWorldProgress>;
+  unlockedStages: WorldUnlockState;
+  active: boolean;
   onReady?: () => void;
   onFallback?: () => void;
 }
 
 export function CoffeeScene({
-  scrollStateRef,
-  active = true,
+  worldProgressRef,
+  unlockedStages,
+  active,
   onReady,
   onFallback,
 }: CoffeeSceneProps) {
   const [webglSupported, setWebglSupported] = useState<boolean | null>(null);
   const [profile, setProfile] = useState<ViewportProfile>('desktop');
+  const [lowPower, setLowPower] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
 
@@ -46,11 +65,13 @@ export function CoffeeScene({
 
     const supported = isWebGLAvailable();
     const initialProfile = resolveViewportProfile(window.innerWidth);
+    const lowPowerFlag = isLowPowerDevice();
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const frameId = window.requestAnimationFrame(() => {
       setWebglSupported(supported);
       setProfile(initialProfile);
+      setLowPower(lowPowerFlag);
       setReducedMotion(motionQuery.matches);
 
       if (!supported) {
@@ -87,7 +108,8 @@ export function CoffeeScene({
     if (
       typeof window === 'undefined' ||
       profile !== 'desktop' ||
-      reducedMotion
+      reducedMotion ||
+      !active
     ) {
       pointerRef.current.x = 0;
       pointerRef.current.y = 0;
@@ -113,22 +135,24 @@ export function CoffeeScene({
       window.removeEventListener('mousemove', handlePointerMove);
       document.removeEventListener('mouseleave', handleMouseLeave);
     };
-  }, [profile, reducedMotion]);
+  }, [active, profile, reducedMotion]);
 
   if (!webglSupported) {
     return null;
   }
 
   const shouldRunLoop = active && tabVisible;
+  const effectiveDpr: [number, number] =
+    lowPower || profile === 'mobile' ? [1, 1.35] : [1, 2];
 
   return (
     <HeroCanvasErrorBoundary fallback={null} onError={onFallback}>
       <Canvas
         frameloop={shouldRunLoop ? 'always' : 'demand'}
-        dpr={profile === 'mobile' ? [1, 1.5] : [1, 2]}
+        dpr={effectiveDpr}
         camera={{ position: [0.05, 0.56, 4.35], fov: 35, near: 0.1, far: 30 }}
         gl={{
-          antialias: true,
+          antialias: !lowPower,
           alpha: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -151,38 +175,72 @@ export function CoffeeScene({
         className="h-full w-full pointer-events-none"
       >
         <CoffeeLighting profile={profile} />
-
-        <Suspense fallback={null}>
-          <CoffeeEnvironment profile={profile} />
-        </Suspense>
+        <CoffeeEnvironment profile={profile} />
 
         <CoffeeCamera
-          scrollStateRef={scrollStateRef}
+          worldProgressRef={worldProgressRef}
           pointerRef={pointerRef}
           profile={profile}
           reducedMotion={reducedMotion}
         />
 
+        {/* Primary Hero Elements (always available immediately on hero mount) */}
         <CoffeeCup
-          scrollStateRef={scrollStateRef}
+          worldProgressRef={worldProgressRef}
           pointerRef={pointerRef}
           profile={profile}
           reducedMotion={reducedMotion}
         />
 
         <CoffeeBeans
-          scrollStateRef={scrollStateRef}
+          worldProgressRef={worldProgressRef}
           pointerRef={pointerRef}
           profile={profile}
           reducedMotion={reducedMotion}
         />
 
-        <SteamEffect
-          scrollStateRef={scrollStateRef}
+        <CoffeeSteam
+          worldProgressRef={worldProgressRef}
           pointerRef={pointerRef}
           profile={profile}
           reducedMotion={reducedMotion}
         />
+
+        {/* Secondary Origin Elements (lazy-loaded on approach to Brand Story) */}
+        {unlockedStages.origin && (
+          <Suspense fallback={null}>
+            <LazyCoffeeCherries
+              worldProgressRef={worldProgressRef}
+              profile={profile}
+              reducedMotion={reducedMotion}
+            />
+          </Suspense>
+        )}
+
+        {/* Secondary Craft & Brewing Elements (lazy-loaded on approach to Craftsmanship) */}
+        {unlockedStages.craft && (
+          <Suspense fallback={null}>
+            {!(lowPower && profile === 'mobile') && (
+              <>
+                <LazyCoffeeGrinder
+                  worldProgressRef={worldProgressRef}
+                  profile={profile}
+                  reducedMotion={reducedMotion}
+                />
+                <LazyEspressoMachine
+                  worldProgressRef={worldProgressRef}
+                  profile={profile}
+                  reducedMotion={reducedMotion}
+                />
+              </>
+            )}
+            <LazyCoffeePour
+              worldProgressRef={worldProgressRef}
+              profile={profile}
+              reducedMotion={reducedMotion}
+            />
+          </Suspense>
+        )}
       </Canvas>
     </HeroCanvasErrorBoundary>
   );

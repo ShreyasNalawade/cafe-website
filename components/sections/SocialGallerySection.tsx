@@ -70,7 +70,7 @@ export function SocialGallerySection() {
       aria-labelledby="social-heading"
       className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-32"
     >
-      <Container size="wide">
+      <Container size="wide" className="relative z-20">
         <div className="grid grid-cols-1 gap-8 pb-10 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <div className="flex items-center gap-3.5 text-[#C9A477]">

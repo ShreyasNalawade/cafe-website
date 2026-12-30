@@ -82,7 +82,7 @@ export function FeaturedCoffeeSection() {
       aria-labelledby="coffee-heading"
       className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-32 lg:py-40"
     >
-      <Container size="wide">
+      <Container size="wide" className="relative z-20">
         {/* Editorial Section Header */}
         <div className="grid grid-cols-1 gap-8 pb-12 lg:grid-cols-12 lg:items-end lg:pb-16">
           <div className="lg:col-span-7">

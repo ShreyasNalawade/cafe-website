@@ -184,7 +184,7 @@ export function StorySection() {
         className="pointer-events-none absolute inset-x-0 top-0 h-52 bg-gradient-to-b from-[#17100D]/70 to-transparent"
       />
 
-      <Container size="wide" className="relative">
+      <Container size="wide" className="relative z-20">
         {/* Phase 5 Brand Story Opening Spread */}
         <div className="grid grid-cols-1 items-center gap-14 border-b border-[#C9A477]/16 pb-20 lg:grid-cols-12 lg:gap-12 lg:pb-28">
           <div className="lg:col-span-7">

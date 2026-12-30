@@ -68,7 +68,7 @@ export function ContactSection() {
       aria-labelledby="contact-heading"
       className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#17100D] py-28 sm:py-36"
     >
-      <Container size="wide">
+      <Container size="wide" className="relative z-20">
         <div className="grid grid-cols-1 gap-8 pb-10 lg:grid-cols-12 lg:items-end lg:pb-12">
           <div className="lg:col-span-7">
             <SectionHeading

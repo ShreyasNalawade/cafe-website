@@ -1,12 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
-import Image from 'next/image';
+import { useRef } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import heroEspressoImg from '@/public/images/hero/hero-espresso.jpg';
 import { BRAND } from '@/config/brand';
+import { CoffeeFallback } from '@/components/3d/CoffeeFallback';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { useAnimationContext } from '@/components/animations/AnimationProvider';
@@ -15,49 +13,14 @@ import {
   LUXURY_EASE,
   prefersReducedMotion,
 } from '@/components/animations/animationUtils';
-import type { HeroScrollState } from '@/components/three/types';
-
-const DynamicCoffeeScene = dynamic(
-  () => import('@/components/three/CoffeeScene').then((mod) => mod.CoffeeScene),
-  { ssr: false }
-);
 
 export function HeroSection() {
-  const { preloaderReady, scrollToTarget } = useAnimationContext();
+  const { preloaderReady, sceneReady, sceneFallback, scrollToTarget } =
+    useAnimationContext();
   const heroRef = useRef<HTMLElement>(null);
   const scrollContentRef = useRef<HTMLDivElement>(null);
   const scrollFooterRef = useRef<HTMLDivElement>(null);
   const hasAnimatedEntranceRef = useRef(false);
-  const scrollStateRef = useRef<HeroScrollState>({ progress: 0 });
-
-  const [sceneReady, setSceneReady] = useState(false);
-  const [useFallbackBackdrop, setUseFallbackBackdrop] = useState(false);
-  const [isHeroVisible, setIsHeroVisible] = useState(true);
-
-  // Pause background 3D frame rendering once visitor scrolls past the hero
-  useEffect(() => {
-    const el = heroRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsHeroVisible(entry.isIntersecting);
-      },
-      { threshold: 0.01 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const handleSceneReady = useCallback(() => {
-    setSceneReady(true);
-  }, []);
-
-  const handleSceneFallback = useCallback(() => {
-    setUseFallbackBackdrop(true);
-    setSceneReady(false);
-  }, []);
 
   // Entrance stagger once Preloader finishes
   useGSAP(
@@ -86,7 +49,7 @@ export function HeroSection() {
     { scope: heroRef, dependencies: [preloaderReady] }
   );
 
-  // Unified GSAP ScrollTrigger scrub driving both hero typography exit & 3D scene choreography
+  // Hero typography exit choreography
   useGSAP(
     () => {
       ensureGSAPRegistered();
@@ -100,9 +63,6 @@ export function HeroSection() {
           start: 'top top',
           end: 'bottom top',
           scrub: reduced ? true : 0.75,
-          onUpdate: (self) => {
-            scrollStateRef.current.progress = self.progress;
-          },
         },
       });
 
@@ -134,7 +94,7 @@ export function HeroSection() {
     { scope: heroRef }
   );
 
-  const showFallbackPhoto = !sceneReady || useFallbackBackdrop;
+  const showFallbackPhoto = !sceneReady || sceneFallback;
 
   return (
     <section
@@ -145,23 +105,7 @@ export function HeroSection() {
     >
       {/* LAYER 1: Dark Cinematic Atmosphere + Graceful Photography Fallback */}
       <div className="pointer-events-none absolute inset-0 z-0 select-none">
-        <div
-          className={`relative h-full w-full transition-opacity duration-700 ease-out lg:ml-auto lg:w-[78%] ${
-            showFallbackPhoto ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <Image
-            src={heroEspressoImg}
-            alt="Sculptural matte dark stoneware cup of specialty espresso with rising steam on basalt stone"
-            fill
-            preload
-            loading="eager"
-            fetchPriority="high"
-            placeholder="blur"
-            sizes="(max-width: 1024px) 100vw, 78vw"
-            className="object-cover object-[72%_48%] opacity-55 sm:opacity-65 lg:object-[78%_50%] lg:opacity-85"
-          />
-        </div>
+        <CoffeeFallback visible={showFallbackPhoto} />
 
         {/* Left-to-right editorial shadow scrim preserving negative space & contrast */}
         <div
@@ -194,20 +138,7 @@ export function HeroSection() {
         />
       </div>
 
-      {/* LAYER 2: Interactive 3D Coffee Scene */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 select-none"
-      >
-        <DynamicCoffeeScene
-          scrollStateRef={scrollStateRef}
-          active={isHeroVisible}
-          onReady={handleSceneReady}
-          onFallback={handleSceneFallback}
-        />
-      </div>
-
-      {/* LAYER 3: Editorial Typography, Navigation Clearance & CTA Elements */}
+      {/* LAYER 3: Editorial Typography, Navigation Clearance & CTA Elements (above fixed z-10 CoffeeCanvas) */}
       <div
         ref={scrollContentRef}
         className="relative z-20 my-auto w-full"
