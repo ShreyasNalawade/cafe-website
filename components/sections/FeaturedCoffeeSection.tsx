@@ -77,7 +77,7 @@ export function FeaturedCoffeeSection() {
 
   return (
     <section
-      id="coffee"
+      id="featured-coffee"
       ref={sectionRef}
       aria-labelledby="coffee-heading"
       className="relative overflow-hidden border-t border-[#C9A477]/12 bg-[#17100D] py-24 sm:py-32 lg:py-40"
@@ -87,8 +87,7 @@ export function FeaturedCoffeeSection() {
         <div className="grid grid-cols-1 gap-8 pb-12 lg:grid-cols-12 lg:items-end lg:pb-16">
           <div className="lg:col-span-7">
             <SectionHeading
-              indexLabel="03"
-              eyebrow="Signature Creations"
+              eyebrow="Signature Highlights"
               title={
                 <span id="coffee-heading" className="block">
                   <SplitWords
